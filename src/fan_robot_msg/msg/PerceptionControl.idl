@@ -1,0 +1,5 @@
+string stream_id
+int64 sequence
+int64 source_time_ns
+string transition_id
+bool enabled

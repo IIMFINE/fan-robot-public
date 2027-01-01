@@ -1,0 +1,44 @@
+# App 的 Zenoh 通信和控制参数。
+[zenoh]
+input_key = "fan_robot/rl/fan_command"
+output_key = "fan_robot/hal/command"
+hal_state_key = "fan_robot/hal/state"
+perception_control_key = "fan_robot/perception/control"
+perception_state_key = "fan_robot/perception/state"
+observation_key = "fan_robot/rl/eval/ball_position"
+robot_state_key = "fan_robot/app/state"
+config_path = ""
+
+[control]
+rate_hz = 100 # App 控制循环频率，Hz（周期 10 ms）。
+watchdog_ms = 80 # RL 有效命令超时阈值，ms。
+
+[lifecycle]
+# 这些值必须按实际风扇/ESC 标定后替换；它们只是开发配置示例。
+active_fan_strengths = [0.10, 0.10, 0.10]
+center_tolerance_rad = 0.03
+center_confirm_samples = 3
+activation_timeout_ms = 5000
+hal_state_timeout_ms = 300
+perception_state_timeout_ms = 300
+observation_confirm_samples = 3
+observation_max_age_ms = 120
+observation_timeout_ms = 300
+
+[web]
+host = "0.0.0.0"
+port = 8080
+
+# App 逆解使用的风扇方位角，单位为 rad。
+# fan 名称必须与 HAL 配置中的顶层 [[fans]] 名称一致。
+[[fans]]
+name = "fan0"
+azimuth_rad = 0 # 从 +Z 侧俯视，以 +X 为 0，逆时针为正。
+
+[[fans]]
+name = "fan1"
+azimuth_rad = 2.0943951023931953
+
+[[fans]]
+name = "fan2"
+azimuth_rad = 4.1887902047863905

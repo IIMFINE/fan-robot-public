@@ -1,0 +1,11 @@
+# App -> HAL. Names refer to the HAL's startup mapping, never device IDs.
+# Angles are absolute radians from the calibrated horizontal inward zero.
+# HAL owns torque policy. Disabled: fans zero, cancel motion and unload servos.
+string stream_id
+int64 sequence
+int64 source_time_ns
+bool enabled
+string[] axis_names
+float64[] axis_angles_rad
+string[] fan_names
+float32[] fan_strengths

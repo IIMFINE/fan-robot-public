@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="210mm" height="297mm" viewBox="0 0 210 297">
+  <title>Fan Robot target AprilTag 36h11 ID 1</title>
+  <desc>A4 page with six 10 mm AprilTag copies generated from OpenCV DICT_APRILTAG_36h11.</desc>
+  <style>@page { size: A4 portrait; margin: 0; }</style>
+  <rect width="210" height="297" fill="#ffffff"/>
+
+  <defs>
+    <g id="apriltag-36h11-id1" fill="#000000">
+      <path d="M0 0h8v1H0z
+               M0 1h1v1H0z M2 1h2v1H2z M5 1h3v1H5z
+               M0 2h1v1H0z M2 2h1v1H2z M5 2h1v1H5z M7 2h1v1H7z
+               M0 3h4v1H0z M6 3h2v1H6z
+               M0 4h3v1H0z M7 4h1v1H7z
+               M0 5h1v1H0z M4 5h1v1H4z M6 5h2v1H6z
+               M0 6h2v1H0z M4 6h1v1H4z M7 6h1v1H7z
+               M0 7h8v1H0z"/>
+    </g>
+  </defs>
+
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#222222">
+    <text x="105" y="18" font-size="6">Fan Robot - Target AprilTag</text>
+    <text x="105" y="27" font-size="4.5">Dictionary: 36h11 | Marker ID: 1 | Active size: 10 mm</text>
+  </g>
+
+  <!-- Each dashed cut box leaves a 5 mm white margin around the active marker. -->
+  <g fill="none" stroke="#888888" stroke-width="0.25" stroke-dasharray="1.5 1.5">
+    <rect x="50" y="48" width="20" height="20"/>
+    <rect x="140" y="48" width="20" height="20"/>
+    <rect x="50" y="113" width="20" height="20"/>
+    <rect x="140" y="113" width="20" height="20"/>
+    <rect x="50" y="178" width="20" height="20"/>
+    <rect x="140" y="178" width="20" height="20"/>
+  </g>
+  <g>
+    <g transform="translate(55 53) scale(1.25)"><use href="#apriltag-36h11-id1"/></g>
+    <g transform="translate(145 53) scale(1.25)"><use href="#apriltag-36h11-id1"/></g>
+    <g transform="translate(55 118) scale(1.25)"><use href="#apriltag-36h11-id1"/></g>
+    <g transform="translate(145 118) scale(1.25)"><use href="#apriltag-36h11-id1"/></g>
+    <g transform="translate(55 183) scale(1.25)"><use href="#apriltag-36h11-id1"/></g>
+    <g transform="translate(145 183) scale(1.25)"><use href="#apriltag-36h11-id1"/></g>
+  </g>
+
+  <g fill="none" stroke="#000000" stroke-width="0.35">
+    <path d="M55 231H155 M55 227v8 M65 229v4 M75 229v4 M85 229v4
+             M95 229v4 M105 227v8 M115 229v4 M125 229v4 M135 229v4
+             M145 229v4 M155 227v8"/>
+  </g>
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#333333">
+    <text x="105" y="245" font-size="4.5">100 mm print scale check</text>
+    <text x="105" y="261" font-size="4">Print at 100% / actual size. Disable Fit to page.</text>
+    <text x="105" y="269" font-size="4">Cut on the dashed line and keep the white margin.</text>
+    <text x="105" y="277" font-size="4">Runtime marker size: 0.010 m</text>
+  </g>
+</svg>

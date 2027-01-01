@@ -1,0 +1,7 @@
+# RL -> App. Unit jet directions in the fixed fan_robot_world frame.
+string stream_id
+int64 sequence
+int64 source_time_ns
+bool enabled
+float32[3] throttle
+float32[3][3] direction

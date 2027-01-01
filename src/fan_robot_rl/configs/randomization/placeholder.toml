@@ -1,0 +1,3 @@
+[randomization]
+enabled = false
+note = "L2/L3/L4 calibrated ranges are intentionally absent before bench identification."

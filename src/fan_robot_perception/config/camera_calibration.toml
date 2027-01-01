@@ -1,0 +1,6 @@
+schema_version = 1
+
+[checkerboard]
+columns = 9 # 内角点列数，不是方格数。
+rows = 6 # 内角点行数。
+square_size_m = 0.02 # 实测方格边长，m。

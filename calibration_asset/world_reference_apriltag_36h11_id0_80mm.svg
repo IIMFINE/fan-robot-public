@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="210mm" height="297mm" viewBox="0 0 210 297">
+  <title>Fan Robot world reference AprilTag 36h11 ID 0</title>
+  <desc>A4 page with an 80 mm AprilTag generated from OpenCV DICT_APRILTAG_36h11.</desc>
+  <style>@page { size: A4 portrait; margin: 0; }</style>
+  <rect width="210" height="297" fill="#ffffff"/>
+
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#222222">
+    <text x="105" y="20" font-size="6">Fan Robot - World Reference AprilTag</text>
+    <text x="105" y="29" font-size="4.5">Dictionary: 36h11 | Marker ID: 0</text>
+  </g>
+
+  <!-- OpenCV DICT_APRILTAG_36h11 ID 0, one 10 mm square per module. -->
+  <g id="apriltag-36h11-id0" transform="translate(65 55) scale(10)"
+     fill="#000000">
+    <path d="M0 0h8v1H0z
+             M0 1h3v1H0z M4 1h4v1H4z
+             M0 2h2v1H0z M4 2h1v1H4z M6 2h2v1H6z
+             M0 3h4v1H0z M5 3h1v1H5z M7 3h1v1H7z
+             M0 4h4v1H0z M6 4h2v1H6z
+             M0 5h1v1H0z M2 5h1v1H2z M6 5h2v1H6z
+             M0 6h1v1H0z M2 6h1v1H2z M4 6h1v1H4z M7 6h1v1H7z
+             M0 7h8v1H0z"/>
+  </g>
+
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#333333">
+    <text x="105" y="153" font-size="4.5">Active marker area: 80 x 80 mm</text>
+    <text x="105" y="161" font-size="3.8">Measure the outer black square; keep the white margin unobstructed.</text>
+  </g>
+
+  <g fill="none" stroke="#000000" stroke-width="0.35">
+    <path d="M55 197H155 M55 193v8 M65 195v4 M75 195v4 M85 195v4
+             M95 195v4 M105 193v8 M115 195v4 M125 195v4 M135 195v4
+             M145 195v4 M155 193v8"/>
+  </g>
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#333333">
+    <text x="105" y="211" font-size="4.5">100 mm print scale check</text>
+    <text x="105" y="229" font-size="4">Print at 100% / actual size. Disable Fit to page.</text>
+    <text x="105" y="237" font-size="4">Mount the complete marker flat on a rigid, matte surface.</text>
+    <text x="105" y="245" font-size="4">World calibration marker size: 0.080 m</text>
+  </g>
+</svg>

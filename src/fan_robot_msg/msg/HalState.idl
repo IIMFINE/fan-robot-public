@@ -1,0 +1,23 @@
+# HAL -> observers. Sent targets / serial writes do not prove physical execution.
+string stream_id
+int64 sequence
+int64 source_time_ns
+string state
+string fault
+bool mock
+string command_stream_id
+int64 accepted_sequence
+int64 applied_sequence
+string[] axis_names
+float64[] axis_angles_rad
+bool[] axis_feedback_valid
+float64[] axis_feedback_age_ms
+bool[] axis_torque_enabled
+bool[] axis_torque_valid
+float64[] axis_torque_age_ms
+bool[] axis_mock
+string[] fan_names
+float32[] fan_strengths
+bool fan_write_ok
+int64 servo_write_batches
+int64 fan_write_batches

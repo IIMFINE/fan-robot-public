@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>fan_robot_msg</name>
+  <version>0.1.0</version>
+  <description>fan_robot IDL message definitions shared by evaluation and hardware applications.</description>
+  <maintainer email="chunbo.pan@astribot.com">Chunbo Pan</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>fan_robot_idl_interpreter</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

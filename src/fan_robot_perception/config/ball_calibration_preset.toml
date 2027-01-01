@@ -1,0 +1,17 @@
+[ball]
+diameter_m = 0.04 # 实测球直径，m。
+
+[apriltag]
+dictionary = "36h11"
+marker_id = 1
+side_length_m = 0.01 # AprilTag 外侧黑色方形的实测边长，m。
+max_reprojection_error_px = 2.0
+marker_from_ball = [0.0, -0.038, 0.0, 1.0, 0.0, 0.0, 0.0] # xyz(m) + qw,qx,qy,qz。
+
+[capture]
+frames_per_pose = 5 # 每个姿态采集的帧数。
+minimum_pose_count = 15 # 至少覆盖的姿态数。
+
+[validation]
+max_position_rmse_m = 0.005
+max_position_error_m = 0.01

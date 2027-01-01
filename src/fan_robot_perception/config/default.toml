@@ -1,0 +1,63 @@
+# 标定结果为独立 TOML 文件；~ 使用运行进程的 HOME，相对路径基于本配置目录。
+calibration_path = "~/calibration.toml"
+ball_calibration_path = "~/ball_calibration.toml"
+target_object_id = "ball-01"
+
+[camera]
+device = "/dev/350hz-camera"
+backend = "v4l2"
+width = 1280
+height = 720
+fps = 250.0 # 请求帧率；实际帧率取决于相机与曝光。
+fourcc = "MJPG"
+exposure = 10.0 # 当前相机曝光单位为 100 μs。
+auto_exposure = true # 暗光下自动曝光可能降低实际帧率。
+disable_dynamic_framerate = false
+
+[perception]
+method = "ball_silhouette" # 可选 ball_silhouette 或 apriltag。
+
+[apriltag]
+dictionary = "36h11"
+refine_corners = true
+
+[ball]
+diameter_m = 0.04 # 实测球直径，m；标定结果可覆盖此预设值。
+hsv_lower = [0.0, 0.0, 140.0] # H: 0..179，S/V: 0..255；H 下界大于上界表示跨零。
+hsv_upper = [179.0, 160.0, 255.0]
+morphology_kernel_size = 3
+min_radius_px = 3.0
+max_radius_px = 300.0
+min_circularity = 0.55
+
+[[markers]]
+object_id = "ball-01"
+marker_id = 1
+side_length_m = 0.01
+marker_from_object = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0] # xyz(m) + qw,qx,qy,qz。
+
+[quality]
+max_reprojection_error_px = 2.0
+workspace_min_m = [-0.15, -0.15, 0.0]
+workspace_max_m = [0.15, 0.15, 0.35]
+
+[filter]
+acceleration_std_mps2 = 3.0
+measurement_std_xy_m = 0.002
+measurement_std_z_m = 0.005
+initial_velocity_std_mps = 0.25
+max_position_jump_m = 0.08
+max_prediction_ms = 80
+
+[zenoh]
+key = "fan_robot/rl/eval/ball_position"
+control_key = "fan_robot/perception/control"
+state_key = "fan_robot/perception/state"
+image_service_key = "fan_robot/perception/debug/camera"
+image_jpeg_quality = 82
+state_rate_hz = 10
+control_timeout_ms = 300
+config_path = "" # 可选的 Zenoh 原生 JSON5 配置路径。
+mode = "peer"
+connect = ""
+listen = ""

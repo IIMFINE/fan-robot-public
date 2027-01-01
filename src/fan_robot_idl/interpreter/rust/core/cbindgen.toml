@@ -1,0 +1,40 @@
+language = "C"
+cpp_compat = true
+include_guard = "FAN_ROBOT_IDL_INTERPRETER_H"
+pragma_once = true
+documentation = true
+documentation_style = "c99"
+usize_is_size_t = true
+
+[export]
+include = [
+  "ByteSlice",
+  "DynamicValueKind",
+  "ErrorCode",
+  "FfiBytes",
+  "FfiError",
+  "FfiMessage",
+  "FfiSchema",
+  "FfiStatus",
+  "FfiValue",
+  "ScalarType",
+]
+
+[export.rename]
+"ByteSlice" = "fan_robot_idl_byte_slice_t"
+"DynamicValueKind" = "fan_robot_idl_value_kind"
+"ErrorCode" = "fan_robot_idl_error_code"
+"FfiBytes" = "fan_robot_idl_bytes_t"
+"FfiError" = "fan_robot_idl_error_t"
+"FfiMessage" = "fan_robot_idl_message_t"
+"FfiSchema" = "fan_robot_idl_schema_t"
+"FfiStatus" = "fan_robot_idl_status"
+"FfiValue" = "fan_robot_idl_value_t"
+"ScalarType" = "fan_robot_idl_scalar_type"
+
+[enum]
+prefix_with_name = true
+rename_variants = "ScreamingSnakeCase"
+
+[fn]
+rename_args = "snake_case"

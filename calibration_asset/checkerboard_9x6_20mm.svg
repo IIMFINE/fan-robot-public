@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="297mm" height="210mm" viewBox="0 0 297 210">
+  <title>Camera calibration checkerboard: 9x6 inner corners, 20 mm squares</title>
+  <desc>A4 landscape page. The checkerboard is 10x7 squares and 200x140 mm.</desc>
+  <rect width="297" height="210" fill="#ffffff"/>
+
+  <!-- 10 columns x 7 rows; 20 mm per square; centered on A4 landscape. -->
+  <g id="checkerboard" transform="translate(48.5 35)">
+    <rect width="200" height="140" fill="#ffffff"/>
+    <g fill="#000000">
+      <path d="M0 0h20v20H0z M40 0h20v20H40z M80 0h20v20H80z M120 0h20v20H120z M160 0h20v20H160z"/>
+      <path d="M20 20h20v20H20z M60 20h20v20H60z M100 20h20v20H100z M140 20h20v20H140z M180 20h20v20H180z"/>
+      <path d="M0 40h20v20H0z M40 40h20v20H40z M80 40h20v20H80z M120 40h20v20H120z M160 40h20v20H160z"/>
+      <path d="M20 60h20v20H20z M60 60h20v20H60z M100 60h20v20H100z M140 60h20v20H140z M180 60h20v20H180z"/>
+      <path d="M0 80h20v20H0z M40 80h20v20H40z M80 80h20v20H80z M120 80h20v20H120z M160 80h20v20H160z"/>
+      <path d="M20 100h20v20H20z M60 100h20v20H60z M100 100h20v20H100z M140 100h20v20H140z M180 100h20v20H180z"/>
+      <path d="M0 120h20v20H0z M40 120h20v20H40z M80 120h20v20H80z M120 120h20v20H120z M160 120h20v20H160z"/>
+    </g>
+    <rect width="200" height="140" fill="none" stroke="#000000" stroke-width="0.4"/>
+  </g>
+
+  <g font-family="Arial, sans-serif" fill="#333333">
+    <text x="148.5" y="18" text-anchor="middle" font-size="4.5">
+      Camera calibration checkerboard - 9 x 6 inner corners - 20 mm squares
+    </text>
+    <text x="148.5" y="194" text-anchor="middle" font-size="4">
+      Checkerboard area: 200 x 140 mm | Print at 100% / actual size
+    </text>
+  </g>
+</svg>

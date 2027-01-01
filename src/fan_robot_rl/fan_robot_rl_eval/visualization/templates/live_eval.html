@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>fan-robot live eval</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --grid: #1f2933;
+    --axis: #4b5563;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --ball: #f97316;
+    --target: #22c55e;
+    --trail: #38bdf8;
+    --thrust: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%; margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  header {
+    padding: 10px 16px; background: var(--panel); border-bottom: 1px solid #30363d;
+    display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 16px; font-weight: 600; margin: 0; }
+  #status { color: var(--muted); font-size: 13px; }
+  #status.live { color: var(--target); }
+  #status.lost { color: #f87171; }
+  main {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 8px;
+    padding: 8px;
+    height: calc(100vh - 50px);
+  }
+  .view { background: var(--panel); border: 1px solid #30363d; border-radius: 6px; position: relative; overflow: hidden; }
+  .view canvas { display: block; width: 100%; height: 100%; }
+  .view .label {
+    position: absolute; top: 8px; left: 12px;
+    font-size: 12px; color: var(--muted); letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .view .hint {
+    position: absolute; top: 8px; right: 12px;
+    font-size: 11px; color: #4b5563;
+    pointer-events: none;
+  }
+  #iso { grid-column: 1; grid-row: 1 / span 2; }
+  #top { grid-column: 2; grid-row: 1; }
+  #side { grid-column: 2; grid-row: 2; }
+  #info {
+    position: absolute; bottom: 8px; left: 12px; right: 12px;
+    font-size: 12px; color: var(--muted); line-height: 1.5;
+    font-family: "JetBrains Mono", "Fira Code", monospace;
+    background: rgba(13, 17, 23, 0.7); padding: 6px 8px; border-radius: 4px;
+  }
+  .badge { display: inline-block; padding: 1px 6px; border-radius: 3px;
+           background: #1f6feb33; color: var(--accent); font-size: 11px; margin-right: 6px;}
+  #target-panel {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    margin-left: auto; font-size: 12px; color: var(--muted);
+  }
+  #target-panel label { display: inline-flex; align-items: center; gap: 4px; }
+  #target-panel input {
+    width: 64px; padding: 3px 6px; font-size: 12px;
+    background: #0d1117; color: var(--text);
+    border: 1px solid #30363d; border-radius: 4px;
+    font-family: "JetBrains Mono", "Fira Code", monospace;
+  }
+  #target-panel input:focus { outline: none; border-color: var(--accent); }
+  #target-panel button {
+    padding: 3px 10px; font-size: 12px; cursor: pointer;
+    background: #1f6feb; color: var(--text);
+    border: 1px solid #1f6feb; border-radius: 4px;
+  }
+  #target-panel button:hover { background: #388bfd; }
+  #target-panel button.secondary { background: #21262d; border-color: #30363d; color: var(--muted); }
+  #target-panel button.secondary:hover { background: #30363d; color: var(--text); }
+  #target-panel #target-state { color: var(--target); }
+  #target-panel #target-state.auto { color: var(--muted); }
+
+  /* 失败 / 统计面板 ------------------------------------------------ */
+  #overlay {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(13, 17, 23, 0.92); border: 1px solid #ef4444; border-radius: 8px;
+    padding: 18px 24px; min-width: 320px; max-width: 420px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    color: var(--text); display: none; z-index: 10;
+  }
+  #overlay.show { display: block; }
+  #overlay h2 { margin: 0 0 8px 0; font-size: 15px; color: #f87171; letter-spacing: 0.04em; }
+  #overlay .stats { font-family: "JetBrains Mono", "Fira Code", monospace; font-size: 12px;
+                    color: var(--muted); line-height: 1.7; }
+  #overlay .stats b { color: var(--text); font-weight: 500; }
+  #overlay .actions { margin-top: 12px; display: flex; gap: 8px; }
+  #overlay button { padding: 6px 14px; font-size: 13px; cursor: pointer; border-radius: 4px; border: 1px solid transparent; }
+  #overlay button.primary { background: #1f6feb; color: var(--text); border-color: #1f6feb; }
+  #overlay button.primary:hover { background: #388bfd; }
+  #overlay button.secondary { background: #21262d; color: var(--muted); border-color: #30363d; }
+  #overlay button.secondary:hover { background: #30363d; color: var(--text); }
+
+  /* 历史面板：放在主网格之外，独立浮在屏幕右下角，绝不会挡住 iso 视图。 */
+  #history {
+    position: fixed; right: 12px; bottom: 12px;
+    width: 280px; max-height: 180px;
+    font-family: "JetBrains Mono", "Fira Code", monospace; font-size: 11px;
+    color: var(--muted); background: rgba(13, 17, 23, 0.92);
+    border: 1px solid #30363d; border-radius: 6px;
+    overflow: hidden; z-index: 5;
+    transition: max-height 0.18s ease;
+  }
+  #history.collapsed { max-height: 26px; }
+  #history-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 8px; cursor: pointer; user-select: none;
+    background: rgba(31, 41, 51, 0.6); color: var(--text);
+    font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  #history-header:hover { background: rgba(31, 41, 51, 0.9); }
+  #history-toggle { color: var(--muted); font-family: monospace; }
+  #history-body {
+    overflow-y: auto; max-height: 154px; padding: 4px 8px;
+  }
+  #history.collapsed #history-body { display: none; }
+  #history .row { display: flex; gap: 8px; padding: 1px 0; }
+  #history .row .ok { color: var(--target); }
+  #history .row .fail { color: #f87171; }
+  #history .empty { color: #4b5563; font-style: italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1>fan-robot · live eval</h1>
+  <span id="status">connecting…</span>
+  <span id="meta"></span>
+  <div id="target-panel">
+    <span id="target-state" class="auto">target: auto</span>
+    <label>x <input id="t-x" type="number" step="0.01" value="0.00"></label>
+    <label>y <input id="t-y" type="number" step="0.01" value="0.00"></label>
+    <label>z <input id="t-z" type="number" step="0.01" value="0.18"></label>
+    <button id="t-apply">Set</button>
+    <button id="t-clear" class="secondary">Auto</button>
+    <button id="t-reset" class="secondary" title="开始下一次 episode">Reset</button>
+  </div>
+</header>
+<main>
+  <section class="view" id="iso">
+    <span class="label">iso · 3D</span>
+    <span class="hint">drag to rotate · wheel to zoom · double-click to reset</span>
+    <canvas></canvas>
+    <div id="info">awaiting frame…</div>
+    <div id="overlay">
+      <h2 id="overlay-title">EPISODE FAILED</h2>
+      <div class="stats" id="overlay-stats"></div>
+      <div class="actions">
+        <button class="primary" id="overlay-reset">Start Next</button>
+        <button class="secondary" id="overlay-dismiss">Dismiss</button>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="top">
+    <span class="label">top · X-Y</span>
+    <span class="hint">click to set target X/Y</span>
+    <canvas></canvas>
+  </section>
+  <section class="view" id="side">
+    <span class="label">side · X-Z</span>
+    <span class="hint">click to set target X/Z</span>
+    <canvas></canvas>
+  </section>
+</main>
+<aside id="history" class="collapsed">
+  <div id="history-header">
+    <span>history</span>
+    <span id="history-toggle">▴</span>
+  </div>
+  <div id="history-body"><div class="empty">no episode finished yet</div></div>
+</aside>
+<script>
+(() => {
+  const status = document.getElementById('status');
+  const meta = document.getElementById('meta');
+  const info = document.getElementById('info');
+  const TRAIL_MAX = 2000;
+
+  const state = {
+    scene: null,
+    frame: null,
+    trail: [],
+    lastEpisode: null,
+    userTarget: null,  // 由前端面板 / 点击设定的目标；null 表示交还给后端自动模式
+    history: [],       // 每个完成的 episode：{ episode, steps, duration_s, final_distance_m, done_reason, return }
+    paused: false,     // 后端在等 reset 信号
+    camera: {
+      // 轨道相机：方位角 azim 绕 +Z，俯仰角 elev 抬头为正
+      azim: -45 * Math.PI / 180,
+      elev: 25 * Math.PI / 180,
+      zoom: 1.0,
+    },
+  };
+
+  const DONE_REASON = {
+    0: 'alive',
+    1: 'out of bounds',
+    2: 'too fast',
+    3: 'estimator invalid',
+    4: 'action NaN',
+    5: 'timeout',
+  };
+  const HISTORY_MAX = 20;
+
+  const views = {
+    iso: { canvas: document.querySelector('#iso canvas'), draw: drawIso },
+    top: { canvas: document.querySelector('#top canvas'), draw: drawTop },
+    side: { canvas: document.querySelector('#side canvas'), draw: drawSide },
+  };
+
+  function fitCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
+
+  function rerender() {
+    for (const key in views) {
+      const view = views[key];
+      fitCanvas(view.canvas);
+      const ctx = view.canvas.getContext('2d');
+      ctx.clearRect(0, 0, view.canvas.clientWidth, view.canvas.clientHeight);
+      view.draw(ctx, view.canvas);
+    }
+  }
+
+  // ---------- 投影 ----------
+  // 世界坐标 (m) -> 屏幕坐标 (px)
+  function makeOrtho(canvas, ax, ay, range) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const pad = 18;
+    const sx = (w - 2 * pad) / (range[ax][1] - range[ax][0]);
+    const sy = (h - 2 * pad) / (range[ay][1] - range[ay][0]);
+    const s = Math.min(sx, sy);
+    const cx = w / 2, cy = h / 2;
+    const mx = (range[ax][0] + range[ax][1]) / 2;
+    const my = (range[ay][0] + range[ay][1]) / 2;
+    return (p) => {
+      // y 轴翻转：世界 y/z 增大对应屏幕向上
+      return [cx + (p[ax] - mx) * s, cy - (p[ay] - my) * s];
+    };
+  }
+
+  function makeIsoProjector(canvas, range) {
+    // 轨道相机投影：先把世界点平移到目标中心，再依次绕 Z (azim)、X (elev) 旋转，最后正交投影到屏幕。
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const pad = 24;
+    const cx = w / 2, cy = h / 2;
+    const cam = state.camera;
+    const ca = Math.cos(cam.azim), sa = Math.sin(cam.azim);
+    const ce = Math.cos(cam.elev), se = Math.sin(cam.elev);
+
+    const target = [
+      (range.x[0] + range.x[1]) / 2,
+      (range.y[0] + range.y[1]) / 2,
+      (range.z[0] + range.z[1]) / 2,
+    ];
+
+    // 用包围盒对角线作为基准尺度，再乘以 zoom，让旋转时画面不会大幅缩放
+    const dx = range.x[1] - range.x[0];
+    const dy = range.y[1] - range.y[0];
+    const dz = range.z[1] - range.z[0];
+    const diag = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    const baseScale = Math.min(w, h) - 2 * pad;
+    const scale = (baseScale / diag) * cam.zoom * 0.9;
+
+    return (p) => {
+      const x = p[0] - target[0];
+      const y = p[1] - target[1];
+      const z = p[2] - target[2];
+      // 绕 Z 轴旋转 (-azim) 把相机方位转到 +Y 方向
+      const x1 = ca * x + sa * y;
+      const y1 = -sa * x + ca * y;
+      // 绕 X 轴旋转 (elev)，俯仰角抬头看，相机看向 -Y
+      const y2 = ce * y1 - se * z;       // depth (越大越远，目前不用)
+      const z2 = se * y1 + ce * z;
+      // 屏幕坐标：x1 -> 右，z2 -> 上
+      return [cx + x1 * scale, cy - z2 * scale];
+    };
+  }
+
+  // ---------- 绘制工具 ----------
+  function defaultRange() {
+    if (state.scene && state.scene.workspace) {
+      const ws = state.scene.workspace;
+      return {
+        x: [-ws.xy_limit_m * 1.1, ws.xy_limit_m * 1.1],
+        y: [-ws.xy_limit_m * 1.1, ws.xy_limit_m * 1.1],
+        z: [Math.min(0, ws.z_min_m - 0.04), ws.z_max_m + 0.04],
+      };
+    }
+    return { x: [-0.3, 0.3], y: [-0.3, 0.3], z: [0.0, 0.4] };
+  }
+
+  function drawWorkspaceBoxIso(ctx, project) {
+    if (!state.scene || !state.scene.workspace) return;
+    const ws = state.scene.workspace;
+    const x0 = -ws.xy_limit_m, x1 = ws.xy_limit_m;
+    const y0 = -ws.xy_limit_m, y1 = ws.xy_limit_m;
+    const z0 = ws.z_min_m, z1 = ws.z_max_m;
+    const corners = [
+      [x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],
+      [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],
+    ];
+    const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+    ctx.strokeStyle = '#374151';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const [a, b] of edges) {
+      const pa = project(corners[a]);
+      const pb = project(corners[b]);
+      ctx.moveTo(pa[0], pa[1]);
+      ctx.lineTo(pb[0], pb[1]);
+    }
+    ctx.stroke();
+  }
+
+  function drawDot(ctx, project, p, color, r) {
+    const [x, y] = project(p);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawCross(ctx, project, p, color, size) {
+    const [x, y] = project(p);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - size, y - size); ctx.lineTo(x + size, y + size);
+    ctx.moveTo(x - size, y + size); ctx.lineTo(x + size, y - size);
+    ctx.stroke();
+  }
+
+  function drawFansIso(ctx, project) {
+    if (!state.scene || !state.scene.fans) return;
+    const frame = state.frame;
+    const throttles = frame ? (frame.throttle || [0, 0, 0]) : [0, 0, 0];
+    // 训练后的策略会改变风扇指向，优先用每帧 fan_directions；缺省回退到 base 方向
+    const dynamicDirs = frame && frame.fan_directions;
+    state.scene.fans.forEach((fan, i) => {
+      const p = fan.position;
+      const dir = (dynamicDirs && dynamicDirs[i]) || fan.direction;
+      const baseDir = fan.direction;  // 静态 base 方向，作为参考
+      const [px, py] = project(p);
+      ctx.fillStyle = '#475569';
+      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+
+      // 灰色虚线参考：base 方向，固定长度，让用户看到 dynamic 偏离了多少
+      const baseLen = 0.07;
+      const baseTip = [p[0] + baseDir[0] * baseLen, p[1] + baseDir[1] * baseLen, p[2] + baseDir[2] * baseLen];
+      const [bx, by] = project(baseTip);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const t = Math.max(0, Math.min(1, throttles[i] || 0));
+      const len = 0.04 + 0.18 * t;
+      const tip = [p[0] + dir[0] * len, p[1] + dir[1] * len, p[2] + dir[2] * len];
+      const [tx, ty] = project(tip);
+      ctx.strokeStyle = `rgba(248, 113, 113, ${0.35 + 0.65 * t})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty); ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px monospace';
+      ctx.fillText(`f${i} ${(t * 100).toFixed(0)}%`, px + 8, py - 6);
+    });
+  }
+
+  // ---------- 三个视图 ----------
+  function drawIso(ctx, canvas) {
+    const range = defaultRange();
+    const project = makeIsoProjector(canvas, range);
+    drawWorkspaceBoxIso(ctx, project);
+    drawFansIso(ctx, project);
+
+    if (state.trail.length > 1) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      let first = true;
+      for (const t of state.trail) {
+        const [x, y] = project(t.p);
+        if (first) { ctx.moveTo(x, y); first = false; }
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    if (state.frame) {
+      drawCross(ctx, project, state.frame.target, '#22c55e', 6);
+      drawDot(ctx, project, state.frame.position, '#f97316', 6);
+      // 推力箭头
+      const f = state.frame.aero_force || [0, 0, 0];
+      const scale = 1.2;
+      const tip = [
+        state.frame.position[0] + f[0] * scale,
+        state.frame.position[1] + f[1] * scale,
+        state.frame.position[2] + f[2] * scale,
+      ];
+      const [px, py] = project(state.frame.position);
+      const [tx, ty] = project(tip);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty); ctx.stroke();
+    }
+  }
+
+  function drawOrtho(ctx, canvas, axes) {
+    const range = defaultRange();
+    const ax = axes[0], ay = axes[1];
+    const proj = makeOrtho(canvas, ax, ay, range);
+    const project3 = (p) => proj({ [ax]: p[idx(ax)], [ay]: p[idx(ay)] });
+
+    // 网格
+    ctx.strokeStyle = '#1f2933';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    const step = 0.05;
+    for (let v = Math.ceil(range[ax][0] / step) * step; v <= range[ax][1] + 1e-9; v += step) {
+      const p1 = proj({ [ax]: v, [ay]: range[ay][0] });
+      const p2 = proj({ [ax]: v, [ay]: range[ay][1] });
+      ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]);
+    }
+    for (let v = Math.ceil(range[ay][0] / step) * step; v <= range[ay][1] + 1e-9; v += step) {
+      const p1 = proj({ [ax]: range[ax][0], [ay]: v });
+      const p2 = proj({ [ax]: range[ax][1], [ay]: v });
+      ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]);
+    }
+    ctx.stroke();
+
+    // 工作空间矩形
+    if (state.scene && state.scene.workspace) {
+      const ws = state.scene.workspace;
+      const lo = { x: -ws.xy_limit_m, y: -ws.xy_limit_m, z: ws.z_min_m };
+      const hi = { x: ws.xy_limit_m, y: ws.xy_limit_m, z: ws.z_max_m };
+      const [x1, y1] = proj({ [ax]: lo[ax], [ay]: lo[ay] });
+      const [x2, y2] = proj({ [ax]: hi[ax], [ay]: hi[ay] });
+      ctx.strokeStyle = '#4b5563';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+    }
+
+    // 风扇位置
+    if (state.scene && state.scene.fans) {
+      for (const fan of state.scene.fans) {
+        const [px, py] = project3(fan.position);
+        ctx.fillStyle = '#475569';
+        ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // 轨迹
+    if (state.trail.length > 1) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      let first = true;
+      for (const t of state.trail) {
+        const [x, y] = project3(t.p);
+        if (first) { ctx.moveTo(x, y); first = false; }
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    // 当前点
+    if (state.frame) {
+      drawCross(ctx, project3, state.frame.target, '#22c55e', 6);
+      drawDot(ctx, project3, state.frame.position, '#f97316', 5);
+    }
+
+    // 轴标签
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px monospace';
+    ctx.fillText(`${ax.toUpperCase()} →`, canvas.clientWidth - 38, canvas.clientHeight - 8);
+    ctx.fillText(`↑ ${ay.toUpperCase()}`, 8, 14);
+  }
+
+  function idx(axis) { return axis === 'x' ? 0 : axis === 'y' ? 1 : 2; }
+
+  function drawTop(ctx, canvas) { drawOrtho(ctx, canvas, ['x', 'y']); }
+  function drawSide(ctx, canvas) { drawOrtho(ctx, canvas, ['x', 'z']); }
+
+  // ---------- iso 视图鼠标 / 滚轮交互 ----------
+  function setupIsoControls() {
+    const canvas = views.iso.canvas;
+    const cam = state.camera;
+    let dragging = false;
+    let lastX = 0, lastY = 0;
+
+    canvas.style.cursor = 'grab';
+
+    canvas.addEventListener('mousedown', (e) => {
+      dragging = true;
+      lastX = e.clientX; lastY = e.clientY;
+      canvas.style.cursor = 'grabbing';
+      e.preventDefault();
+    });
+    window.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      canvas.style.cursor = 'grab';
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      cam.azim -= dx * 0.01;
+      cam.elev = Math.max(-Math.PI / 2 + 0.05,
+                  Math.min(Math.PI / 2 - 0.05, cam.elev + dy * 0.01));
+      rerender();
+    });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = Math.exp(-e.deltaY * 0.0015);
+      cam.zoom = Math.max(0.3, Math.min(5.0, cam.zoom * factor));
+      rerender();
+    }, { passive: false });
+    canvas.addEventListener('dblclick', () => {
+      cam.azim = -45 * Math.PI / 180;
+      cam.elev = 25 * Math.PI / 180;
+      cam.zoom = 1.0;
+      rerender();
+    });
+
+    // 触摸支持：单指旋转，双指捏合缩放
+    let touchStart = null;
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        touchStart = { mode: 'rot', x: e.touches[0].clientX, y: e.touches[0].clientY };
+      } else if (e.touches.length === 2) {
+        const a = e.touches[0], b = e.touches[1];
+        const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        touchStart = { mode: 'pinch', dist, zoom: cam.zoom };
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchmove', (e) => {
+      if (!touchStart) return;
+      if (touchStart.mode === 'rot' && e.touches.length === 1) {
+        const dx = e.touches[0].clientX - touchStart.x;
+        const dy = e.touches[0].clientY - touchStart.y;
+        touchStart.x = e.touches[0].clientX; touchStart.y = e.touches[0].clientY;
+        cam.azim -= dx * 0.01;
+        cam.elev = Math.max(-Math.PI / 2 + 0.05,
+                    Math.min(Math.PI / 2 - 0.05, cam.elev + dy * 0.01));
+        rerender();
+        e.preventDefault();
+      } else if (touchStart.mode === 'pinch' && e.touches.length === 2) {
+        const a = e.touches[0], b = e.touches[1];
+        const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        cam.zoom = Math.max(0.3, Math.min(5.0, touchStart.zoom * (dist / touchStart.dist)));
+        rerender();
+        e.preventDefault();
+      }
+    }, { passive: false });
+    canvas.addEventListener('touchend', () => { touchStart = null; });
+  }
+
+  function pushTrail(frame) {
+    if (state.lastEpisode !== null && frame.episode !== state.lastEpisode) {
+      // 新 episode：仅在上一段是失败 episode 时清空轨迹（避免和炸出去的轨迹混在一起）；
+      // 正常 timeout 切换则继续延续，因为后端会 carry 末态，画面是连续的。
+      const lastRec = state.history[0];
+      const prevWasFailure = lastRec && lastRec.done && lastRec.done_reason !== 5;
+      if (prevWasFailure) state.trail = [];
+    }
+    state.trail.push({ p: frame.position.slice(), episode: frame.episode });
+    if (state.trail.length > TRAIL_MAX) state.trail.shift();
+    state.lastEpisode = frame.episode;
+  }
+
+  function fmt3(v) {
+    if (!v) return '–';
+    return `[${v[0].toFixed(3)}, ${v[1].toFixed(3)}, ${v[2].toFixed(3)}]`;
+  }
+
+  function fmtGimbal(g) {
+    if (!g) return '–';
+    // g 形状 (3, 2)：每行是 [α, β]，角度用度展示更直观
+    const toDeg = (rad) => (rad * 180 / Math.PI).toFixed(1);
+    return g.map((row, i) => `f${i}(α${toDeg(row[0])}°,β${toDeg(row[1])}°)`).join(' ');
+  }
+
+  function updateInfo() {
+    if (state.paused && !state.frame) {
+      info.innerHTML = '<span style="color:#f87171">paused · set a target or press Reset to start a new episode</span>';
+      return;
+    }
+    if (!state.frame) { info.textContent = 'awaiting frame…'; return; }
+    const f = state.frame;
+    const totalLabel = f.total_episodes == null ? '∞' : f.total_episodes;
+    info.innerHTML = [
+      `<span class="badge">ep ${f.episode + 1}/${totalLabel}</span>`,
+      `<span class="badge">step ${f.step}</span>`,
+      `t=${f.t.toFixed(2)}s   reward=${f.reward.toFixed(3)}`,
+      `pos ${fmt3(f.position)}   target ${fmt3(f.target)}`,
+      `throttle ${fmt3(f.throttle)}   |F| ${(f.aero_force_norm || 0).toFixed(3)} N`,
+      `gimbal ${fmtGimbal(f.gimbal_angles)}`,
+      f.done ? `<span style="color:#f87171">done · reason ${f.done_reason}</span>` : '',
+    ].filter(Boolean).join(' · ');
+  }
+
+  // ---------- WebSocket ----------
+  let socket;
+  let retry = 0;
+
+  function sendJson(obj) {
+    if (!socket || socket.readyState !== WebSocket.OPEN) return false;
+    try { socket.send(JSON.stringify(obj)); return true; }
+    catch (_) { return false; }
+  }
+
+  function clampToWorkspace(x, y, z) {
+    if (!state.scene || !state.scene.workspace) return [x, y, z];
+    const ws = state.scene.workspace;
+    const margin = 0.01;
+    const xy = ws.xy_limit_m - margin;
+    return [
+      Math.max(-xy, Math.min(xy, x)),
+      Math.max(-xy, Math.min(xy, y)),
+      Math.max(ws.z_min_m + margin, Math.min(ws.z_max_m - margin, z)),
+    ];
+  }
+
+  function setUserTarget(target, opts = {}) {
+    const [x, y, z] = clampToWorkspace(target[0], target[1], target[2]);
+    state.userTarget = [x, y, z];
+    const tag = document.getElementById('target-state');
+    tag.textContent = `target: user [${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}]`;
+    tag.classList.remove('auto');
+    if (opts.syncInputs !== false) {
+      document.getElementById('t-x').value = x.toFixed(2);
+      document.getElementById('t-y').value = y.toFixed(2);
+      document.getElementById('t-z').value = z.toFixed(2);
+    }
+    sendJson({ type: 'set_target', target: [x, y, z] });
+    // 若仿真当前阻塞在失败 paused 状态，设 target 等同于"开始下一轮"
+    if (state.paused) {
+      sendJson({ type: 'reset' });
+      state.paused = false;
+      hideOverlay();
+    }
+    rerender();
+  }
+
+  function clearUserTarget() {
+    state.userTarget = null;
+    const tag = document.getElementById('target-state');
+    tag.textContent = 'target: auto';
+    tag.classList.add('auto');
+    sendJson({ type: 'clear_target' });
+    rerender();
+  }
+
+  function setupTargetPanel() {
+    document.getElementById('t-apply').addEventListener('click', () => {
+      const x = parseFloat(document.getElementById('t-x').value);
+      const y = parseFloat(document.getElementById('t-y').value);
+      const z = parseFloat(document.getElementById('t-z').value);
+      if ([x, y, z].some((v) => !Number.isFinite(v))) return;
+      setUserTarget([x, y, z]);
+    });
+    document.getElementById('t-clear').addEventListener('click', clearUserTarget);
+    document.getElementById('t-reset').addEventListener('click', requestReset);
+    // 在输入框里按回车直接 Apply
+    ['t-x', 't-y', 't-z'].forEach((id) => {
+      document.getElementById(id).addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('t-apply').click();
+      });
+    });
+    document.getElementById('overlay-reset').addEventListener('click', () => {
+      hideOverlay();
+      requestReset();
+    });
+    document.getElementById('overlay-dismiss').addEventListener('click', hideOverlay);
+  }
+
+  // ---------- 失败 overlay & 历史记录 ----------
+  function showOverlay(record) {
+    const overlay = document.getElementById('overlay');
+    const title = document.getElementById('overlay-title');
+    const stats = document.getElementById('overlay-stats');
+    const reason = DONE_REASON[record.done_reason] || `unknown (${record.done_reason})`;
+    const isFail = record.done && record.done_reason !== 5;
+    title.textContent = isFail ? 'EPISODE FAILED' : 'EPISODE FINISHED';
+    title.style.color = isFail ? '#f87171' : 'var(--target)';
+    overlay.style.borderColor = isFail ? '#ef4444' : '#22c55e';
+    stats.innerHTML = [
+      `episode      <b>${record.episode + 1}</b>`,
+      `outcome      <b style="color:${isFail ? '#f87171' : 'var(--target)'}">${reason}</b>`,
+      `duration     <b>${record.duration_s.toFixed(2)} s</b>  ·  <b>${record.steps}</b> steps`,
+      `final dist   <b>${record.final_distance_m.toFixed(3)} m</b>`,
+      `total reward <b>${record.return.toFixed(2)}</b>`,
+      record.target ? `target       <b>[${record.target.map((v) => v.toFixed(2)).join(', ')}]</b>` : '',
+    ].filter(Boolean).join('<br/>');
+    overlay.classList.add('show');
+  }
+
+  function hideOverlay() {
+    document.getElementById('overlay').classList.remove('show');
+  }
+
+  function pushHistory(record) {
+    state.history.unshift(record);
+    if (state.history.length > HISTORY_MAX) state.history.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const body = document.getElementById('history-body');
+    if (!state.history.length) {
+      body.innerHTML = '<div class="empty">no episode finished yet</div>';
+      return;
+    }
+    body.innerHTML = state.history.map((h) => {
+      const reason = DONE_REASON[h.done_reason] || `r${h.done_reason}`;
+      const isFail = h.done && h.done_reason !== 5;
+      const cls = isFail ? 'fail' : 'ok';
+      return `<div class="row"><span>#${h.episode + 1}</span>` +
+             `<span class="${cls}">${reason}</span>` +
+             `<span>${h.duration_s.toFixed(2)}s</span>` +
+             `<span>d=${h.final_distance_m.toFixed(3)}m</span>` +
+             `<span>R=${h.return.toFixed(1)}</span></div>`;
+    }).join('');
+  }
+
+  function setupHistoryPanel() {
+    const aside = document.getElementById('history');
+    const toggle = document.getElementById('history-toggle');
+    document.getElementById('history-header').addEventListener('click', () => {
+      const collapsed = aside.classList.toggle('collapsed');
+      toggle.textContent = collapsed ? '▴' : '▾';
+    });
+  }
+
+  function requestReset() {
+    sendJson({ type: 'reset' });
+    state.paused = false;
+    hideOverlay();
+  }
+
+  // 屏幕像素 -> 世界坐标的反投影：复刻 makeOrtho 的逻辑
+  function makeUnproject(canvas, ax, ay, range) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const pad = 18;
+    const sx = (w - 2 * pad) / (range[ax][1] - range[ax][0]);
+    const sy = (h - 2 * pad) / (range[ay][1] - range[ay][0]);
+    const s = Math.min(sx, sy);
+    const cx = w / 2, cy = h / 2;
+    const mx = (range[ax][0] + range[ax][1]) / 2;
+    const my = (range[ay][0] + range[ay][1]) / 2;
+    return (px, py) => [(px - cx) / s + mx, -(py - cy) / s + my];
+  }
+
+  function setupOrthoClick(viewKey, axes) {
+    const canvas = views[viewKey].canvas;
+    canvas.style.cursor = 'crosshair';
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const range = defaultRange();
+      const unproj = makeUnproject(canvas, axes[0], axes[1], range);
+      const [a, b] = unproj(px, py);
+      // 用当前 target（或当前位置）补足未点击维度
+      const cur = state.userTarget
+        || (state.frame && state.frame.target)
+        || [0, 0, (state.scene && state.scene.workspace ? state.scene.workspace.z_min_m + 0.14 : 0.18)];
+      const next = [cur[0], cur[1], cur[2]];
+      next[idx(axes[0])] = a;
+      next[idx(axes[1])] = b;
+      setUserTarget(next);
+    });
+  }
+
+  function connect() {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    socket = new WebSocket(`${proto}://${location.host}/ws`);
+    socket.onopen = () => {
+      retry = 0;
+      status.textContent = 'live';
+      status.className = 'live';
+      // 重连后把当前 user target 同步给后端
+      if (state.userTarget) sendJson({ type: 'set_target', target: state.userTarget });
+    };
+    socket.onmessage = (ev) => {
+      const frame = JSON.parse(ev.data);
+      if (frame.type === 'meta') {
+        meta.textContent = `episodes ${frame.episodes}, dt ${frame.dt}s`;
+        return;
+      }
+      if (frame.type === 'episode_end') {
+        const isFailure = frame.done && frame.done_reason !== 5;
+        const record = {
+          episode: frame.episode,
+          steps: frame.steps,
+          duration_s: frame.duration_s,
+          final_distance_m: frame.final_distance_m,
+          done: frame.done,
+          done_reason: frame.done_reason,
+          return: frame.return,
+          target: state.frame ? state.frame.target.slice() : null,
+        };
+        pushHistory(record);
+        // 仅在真正失败时弹 overlay 打断观察；timeout（policy 稳定 10s）静默记录
+        if (isFailure) showOverlay(record);
+        return;
+      }
+      if (frame.type === 'paused') {
+        state.paused = true;
+        updateInfo();
+        return;
+      }
+      // 跨 episode 不重置 trail：后端会沿用上一 episode 末态的位置 / 速度，
+      // 因此整条轨迹是连续的，让用户能看到长期累计的运动
+      state.frame = frame;
+      // 收到 frame 说明仿真重新跑起来了
+      if (state.paused) {
+        state.paused = false;
+        hideOverlay();
+      }
+      pushTrail(frame);
+      updateInfo();
+      rerender();
+    };
+    socket.onclose = () => {
+      status.textContent = 'disconnected, retrying…';
+      status.className = 'lost';
+      retry = Math.min(retry + 1, 5);
+      setTimeout(connect, 500 * retry);
+    };
+    socket.onerror = () => socket.close();
+  }
+
+  async function loadScene() {
+    try {
+      const resp = await fetch('/scene', { cache: 'no-store' });
+      state.scene = await resp.json();
+      const eps = state.scene.episodes;
+      const dt = state.scene.dt;
+      const epsLabel = eps == null ? '∞' : eps;
+      if (dt != null) {
+        meta.textContent = `episodes ${epsLabel}, dt ${dt}s`;
+      }
+    } catch (e) {
+      state.scene = {};
+    }
+    rerender();
+  }
+
+  window.addEventListener('resize', rerender);
+  setupIsoControls();
+  setupTargetPanel();
+  setupHistoryPanel();
+  setupOrthoClick('top', ['x', 'y']);
+  setupOrthoClick('side', ['x', 'z']);
+  loadScene().then(connect);
+})();
+</script>
+</body>
+</html>

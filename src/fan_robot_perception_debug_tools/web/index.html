@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fan Robot Observation Monitor</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0;
+      --background: #101211;
+      --surface: #191c1a;
+      --surface-raised: #202420;
+      --border: #3a403b;
+      --text: #f3f5f2;
+      --muted: #a4aca5;
+      --green: #61d78d;
+      --cyan: #52c7d9;
+      --amber: #f3b958;
+      --red: #f16d6d;
+      --violet: #b79cf3;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--background); color: var(--text); }
+    header { border-bottom: 1px solid var(--border); background: #151815; }
+    .topbar { width: min(1480px, calc(100% - 32px)); min-height: 64px; margin: 0 auto; display: flex; align-items: center; gap: 16px; }
+    .mark { width: 9px; height: 34px; flex: 0 0 auto; background: var(--green); }
+    .identity { min-width: 0; flex: 1; }
+    h1 { margin: 0; font-size: 18px; font-weight: 680; line-height: 1.25; }
+    .key { margin-top: 3px; overflow: hidden; color: var(--muted); font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .stream-state { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px #f16d6d24; }
+    .dot.live { background: var(--green); box-shadow: 0 0 0 3px #61d78d24; }
+    .icon-button { width: 36px; height: 36px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 16px; cursor: pointer; }
+    .icon-button:hover { border-color: var(--muted); background: var(--surface-raised); }
+    main { width: min(1480px, calc(100% - 32px)); margin: 20px auto 36px; }
+    .metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .metric { min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+    .metric-label { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .metric-value { margin-top: 5px; overflow: hidden; font-size: 20px; font-weight: 650; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+    .metric-value.good { color: var(--green); }
+    .metric-value.warn { color: var(--amber); }
+    .metric-value.bad { color: var(--red); }
+    .camera-workspace { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(310px, .8fr); margin-bottom: 16px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+    .camera-pane { min-width: 0; padding: 16px; border-right: 1px solid var(--border); }
+    .camera-frame { position: relative; min-height: 320px; aspect-ratio: 16 / 9; overflow: hidden; background: #080a08; }
+    .camera-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .camera-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+    .camera-empty.hidden { display: none; }
+    .camera-overlay { position: absolute; right: 12px; bottom: 12px; left: 12px; padding: 10px 12px; border-left: 4px solid var(--green); background: #0b0e0bd9; }
+    .overlay-position { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .overlay-axis { min-width: 0; font-family: ui-monospace, SFMono-Regular, monospace; }
+    .overlay-axis b { display: block; margin-bottom: 2px; color: var(--muted); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 10px; font-weight: 600; }
+    .overlay-axis span { display: block; overflow: hidden; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .overlay-quaternion { margin-top: 8px; color: #d8ded8; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; overflow-wrap: anywhere; }
+    .camera-readout { min-width: 0; padding: 16px; }
+    .coordinate-list { margin-top: 14px; border-top: 1px solid var(--border); }
+    .coordinate-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) 28px; align-items: baseline; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .coordinate-row b { font-size: 16px; }
+    .coordinate-row span { overflow: hidden; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 22px; font-weight: 680; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+    .coordinate-row small { color: var(--muted); font-size: 11px; }
+    .coordinate-row.x b { color: var(--cyan); }
+    .coordinate-row.y b { color: var(--amber); }
+    .coordinate-row.z b { color: var(--green); }
+    .quaternion-readout { padding: 14px 0; border-bottom: 1px solid var(--border); }
+    .quaternion-readout label { display: block; margin-bottom: 7px; color: var(--muted); font-size: 11px; }
+    .quaternion-readout output { display: block; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+    .camera-meta { margin-top: 14px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(300px, .85fr); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+    .visualization { min-width: 0; padding: 16px; border-right: 1px solid var(--border); }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+    h2 { margin: 0; font-size: 14px; font-weight: 650; }
+    .legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; color: var(--muted); font-size: 11px; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 16px; height: 3px; background: var(--cyan); }
+    .swatch.predicted { background: var(--amber); }
+    .swatch.velocity { background: var(--violet); }
+    .plots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .plot { min-width: 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: #121512; }
+    .plot-title { padding: 8px 10px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+    canvas { display: block; width: 100%; height: 360px; }
+    .inspector { min-width: 0; }
+    .inspector-section { padding: 16px; border-bottom: 1px solid var(--border); }
+    .inspector-section:last-child { border-bottom: 0; }
+    dl { display: grid; grid-template-columns: minmax(92px, .85fr) minmax(0, 1.5fr); gap: 9px 14px; margin: 12px 0 0; font-size: 13px; }
+    dt { color: var(--muted); }
+    dd { min-width: 0; margin: 0; overflow-wrap: anywhere; text-align: right; }
+    .vector { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; }
+    .diagnostics { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); margin-top: 16px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+    .diagnostic-section { min-width: 0; padding: 16px; }
+    .diagnostic-section + .diagnostic-section { border-left: 1px solid var(--border); }
+    .bars { display: grid; gap: 10px; margin-top: 14px; }
+    .bar-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) 82px; align-items: center; gap: 10px; font-size: 12px; }
+    .bar-name { color: var(--muted); }
+    .track { height: 7px; background: #303530; }
+    .bar { height: 100%; background: var(--cyan); }
+    .bar.velocity { background: var(--violet); }
+    .bar-value { text-align: right; }
+    pre { min-height: 190px; max-height: 260px; margin: 12px 0 0; overflow: auto; color: #d8ded8; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .empty { color: var(--muted); }
+    @media (max-width: 1050px) {
+      .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .camera-workspace { grid-template-columns: 1fr; }
+      .camera-pane { border-right: 0; border-bottom: 1px solid var(--border); }
+      .workspace { grid-template-columns: 1fr; }
+      .visualization { border-right: 0; border-bottom: 1px solid var(--border); }
+      .plots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .topbar, main { width: min(100% - 20px, 1480px); }
+      .stream-state span { display: none; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric-value { font-size: 17px; }
+      .camera-pane { padding: 10px; }
+      .camera-frame { min-height: 210px; aspect-ratio: auto; }
+      .camera-frame img { height: auto; aspect-ratio: 16 / 9; }
+      .camera-overlay { position: static; border-top: 1px solid var(--border); border-left: 4px solid var(--green); }
+      .overlay-axis span { font-size: 13px; }
+      .coordinate-row span { font-size: 19px; }
+      .plots { grid-template-columns: 1fr; }
+      canvas { height: 300px; }
+      .diagnostics { grid-template-columns: 1fr; }
+      .diagnostic-section + .diagnostic-section { border-left: 0; border-top: 1px solid var(--border); }
+      .legend { justify-content: flex-start; }
+      .section-heading { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="mark"></div>
+      <div class="identity">
+        <h1>Observation Monitor</h1>
+        <div id="key" class="key">fan_robot/rl/eval/ball_position</div>
+      </div>
+      <div class="stream-state"><i id="streamDot" class="dot"></i><span id="streamText">等待数据</span></div>
+      <button id="pauseButton" class="icon-button" type="button" title="暂停更新" aria-label="暂停更新">Ⅱ</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="metrics" aria-label="实时摘要">
+      <div class="metric"><div class="metric-label">Observation</div><div id="validity" class="metric-value">--</div></div>
+      <div class="metric"><div class="metric-label">Sequence</div><div id="sequence" class="metric-value">--</div></div>
+      <div class="metric"><div class="metric-label">Transport age</div><div id="transportAge" class="metric-value">--</div></div>
+      <div class="metric"><div class="metric-label">Measurement age</div><div id="measurementAge" class="metric-value">--</div></div>
+      <div class="metric"><div class="metric-label">Receive rate</div><div id="receiveRate" class="metric-value">--</div></div>
+    </section>
+
+    <section class="camera-workspace">
+      <div class="camera-pane">
+        <div class="section-heading">
+          <h2>相机图像</h2>
+          <div id="cameraConnection" class="stream-state"><i id="cameraDot" class="dot"></i><span id="cameraState">等待图像</span></div>
+        </div>
+        <div class="camera-frame">
+          <img id="cameraImage" alt="感知相机实时图像">
+          <div id="cameraEmpty" class="camera-empty">等待 observation 图像</div>
+          <div class="camera-overlay">
+            <div class="overlay-position">
+              <div class="overlay-axis"><b>X [m]</b><span id="overlayX">--</span></div>
+              <div class="overlay-axis"><b>Y [m]</b><span id="overlayY">--</span></div>
+              <div class="overlay-axis"><b>Z [m]</b><span id="overlayZ">--</span></div>
+            </div>
+            <div id="overlayQuaternion" class="overlay-quaternion">Q [wxyz] --</div>
+          </div>
+        </div>
+      </div>
+      <aside class="camera-readout">
+        <h2>识别位姿</h2>
+        <div class="coordinate-list">
+          <div class="coordinate-row x"><b>X</b><span id="poseX">--</span><small>m</small></div>
+          <div class="coordinate-row y"><b>Y</b><span id="poseY">--</span><small>m</small></div>
+          <div class="coordinate-row z"><b>Z</b><span id="poseZ">--</span><small>m</small></div>
+        </div>
+        <div class="quaternion-readout">
+          <label>旋转四元数 [qw, qx, qy, qz]</label>
+          <output id="poseQuaternion">--</output>
+        </div>
+        <dl class="camera-meta">
+          <dt>图像延迟</dt><dd id="cameraAge">--</dd>
+          <dt>图像帧</dt><dd id="cameraFrames">0</dd>
+          <dt>图像开关错误</dt><dd id="cameraError">--</dd>
+        </dl>
+      </aside>
+    </section>
+
+    <section class="workspace">
+      <div class="visualization">
+        <div class="section-heading">
+          <h2>世界坐标轨迹</h2>
+          <div class="legend">
+            <span><i class="swatch"></i>观测</span>
+            <span><i class="swatch predicted"></i>预测</span>
+            <span><i class="swatch velocity"></i>速度</span>
+          </div>
+        </div>
+        <div class="plots">
+          <div class="plot"><div class="plot-title">XY · 俯视</div><canvas id="xy"></canvas></div>
+          <div class="plot"><div class="plot-title">XZ · 侧视</div><canvas id="xz"></canvas></div>
+          <div class="plot"><div class="plot-title">YZ · 正视</div><canvas id="yz"></canvas></div>
+        </div>
+      </div>
+
+      <aside class="inspector">
+        <section class="inspector-section">
+          <h2>状态向量</h2>
+          <dl>
+            <dt>位置 [m]</dt><dd id="position" class="vector">--</dd>
+            <dt>速度 [m/s]</dt><dd id="velocity" class="vector">--</dd>
+            <dt>速率</dt><dd id="speed">--</dd>
+            <dt>坐标系</dt><dd id="frameId">--</dd>
+            <dt>目标</dt><dd id="objectId">--</dd>
+          </dl>
+        </section>
+        <section class="inspector-section">
+          <h2>测量质量</h2>
+          <dl>
+            <dt>模式</dt><dd id="mode">--</dd>
+            <dt>重投影误差</dt><dd id="reprojection">--</dd>
+            <dt>姿态有效</dt><dd id="orientationValid">--</dd>
+            <dt>四元数 [wxyz]</dt><dd id="orientation" class="vector">--</dd>
+          </dl>
+        </section>
+        <section class="inspector-section">
+          <h2>数据流</h2>
+          <dl>
+            <dt>接收</dt><dd id="accepted">0</dd>
+            <dt>拒绝</dt><dd id="rejected">0</dd>
+            <dt>轨迹点</dt><dd id="historyCount">0</dd>
+            <dt>最近错误</dt><dd id="lastError">--</dd>
+          </dl>
+        </section>
+      </aside>
+    </section>
+
+    <section class="diagnostics">
+      <div class="diagnostic-section">
+        <h2>状态标准差</h2>
+        <div id="uncertaintyBars" class="bars"></div>
+      </div>
+      <div class="diagnostic-section">
+        <h2>原始 observation</h2>
+        <pre id="raw" class="empty">等待 observation</pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const colors = { grid: '#303630', axis: '#687069', observed: '#52c7d9', predicted: '#f3b958', velocity: '#b79cf3', invalid: '#f16d6d', text: '#a4aca5', ellipse: '#61d78d' };
+    const projections = [
+      {id: 'xy', a: 0, b: 1, labels: ['X', 'Y'], bounds: [-0.16, 0.16, -0.16, 0.16]},
+      {id: 'xz', a: 0, b: 2, labels: ['X', 'Z'], bounds: [-0.16, 0.16, 0, 0.36]},
+      {id: 'yz', a: 1, b: 2, labels: ['Y', 'Z'], bounds: [-0.16, 0.16, 0, 0.36]}
+    ];
+    let latestState = null;
+    let paused = false;
+    let cameraVersion = 0;
+    let cameraRequestedVersion = 0;
+
+    const element = id => document.getElementById(id);
+    const fixed = (value, digits = 3) => Number.isFinite(value) ? Number(value).toFixed(digits) : '--';
+    const vector = (values, digits = 4) => Array.isArray(values) ? `[${values.map(v => fixed(v, digits)).join(', ')}]` : '--';
+    const setText = (id, value) => { element(id).textContent = value; };
+
+    function resizeCanvas(canvas) {
+      const ratio = window.devicePixelRatio || 1;
+      const width = Math.max(1, Math.floor(canvas.clientWidth * ratio));
+      const height = Math.max(1, Math.floor(canvas.clientHeight * ratio));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      return ratio;
+    }
+
+    function expandedBounds(projection, history) {
+      let [minA, maxA, minB, maxB] = projection.bounds;
+      for (const point of history) {
+        const position = point.position;
+        minA = Math.min(minA, position[projection.a]); maxA = Math.max(maxA, position[projection.a]);
+        minB = Math.min(minB, position[projection.b]); maxB = Math.max(maxB, position[projection.b]);
+      }
+      const paddingA = Math.max(0.012, (maxA - minA) * 0.08);
+      const paddingB = Math.max(0.012, (maxB - minB) * 0.08);
+      return [minA - paddingA, maxA + paddingA, minB - paddingB, maxB + paddingB];
+    }
+
+    function drawProjection(projection, state) {
+      const canvas = element(projection.id);
+      const ratio = resizeCanvas(canvas);
+      const ctx = canvas.getContext('2d');
+      const width = canvas.width;
+      const height = canvas.height;
+      const margin = {left: 43 * ratio, right: 15 * ratio, top: 15 * ratio, bottom: 34 * ratio};
+      const plotWidth = width - margin.left - margin.right;
+      const plotHeight = height - margin.top - margin.bottom;
+      const bounds = expandedBounds(projection, state?.history || []);
+      const [minA, maxA, minB, maxB] = bounds;
+      const px = value => margin.left + (value - minA) / (maxA - minA) * plotWidth;
+      const py = value => margin.top + (maxB - value) / (maxB - minB) * plotHeight;
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.lineWidth = ratio;
+      ctx.font = `${11 * ratio}px ui-monospace, monospace`;
+      ctx.textBaseline = 'middle';
+      for (let tick = 0; tick <= 4; tick += 1) {
+        const a = minA + (maxA - minA) * tick / 4;
+        const b = minB + (maxB - minB) * tick / 4;
+        const x = px(a); const y = py(b);
+        ctx.strokeStyle = colors.grid; ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(x, margin.top); ctx.lineTo(x, height - margin.bottom); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(margin.left, y); ctx.lineTo(width - margin.right, y); ctx.stroke();
+        ctx.fillStyle = colors.text; ctx.textAlign = 'center'; ctx.fillText(fixed(a, 2), x, height - 17 * ratio);
+        ctx.textAlign = 'right'; ctx.fillText(fixed(b, 2), margin.left - 7 * ratio, y);
+      }
+      ctx.strokeStyle = colors.axis; ctx.lineWidth = 1.5 * ratio;
+      if (minA <= 0 && maxA >= 0) { ctx.beginPath(); ctx.moveTo(px(0), margin.top); ctx.lineTo(px(0), height - margin.bottom); ctx.stroke(); }
+      if (minB <= 0 && maxB >= 0) { ctx.beginPath(); ctx.moveTo(margin.left, py(0)); ctx.lineTo(width - margin.right, py(0)); ctx.stroke(); }
+      ctx.fillStyle = colors.text; ctx.textAlign = 'right'; ctx.fillText(`${projection.labels[0]} [m]`, width - margin.right, height - 6 * ratio);
+      ctx.save(); ctx.translate(11 * ratio, margin.top); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'right'; ctx.fillText(`${projection.labels[1]} [m]`, 0, 0); ctx.restore();
+
+      const history = state?.history || [];
+      for (let index = 1; index < history.length; index += 1) {
+        const previous = history[index - 1]; const current = history[index];
+        ctx.strokeStyle = current.observed ? colors.observed : colors.predicted;
+        ctx.lineWidth = 2 * ratio; ctx.setLineDash(current.observed ? [] : [5 * ratio, 4 * ratio]);
+        ctx.beginPath(); ctx.moveTo(px(previous.position[projection.a]), py(previous.position[projection.b]));
+        ctx.lineTo(px(current.position[projection.a]), py(current.position[projection.b])); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      const latest = state?.latest;
+      if (latest?.valid && Array.isArray(latest.position)) {
+        const covariance = latest.covariance;
+        if (Array.isArray(covariance) && covariance.length === 36) {
+          const radiusA = 2 * Math.sqrt(Math.max(0, covariance[projection.a * 6 + projection.a]));
+          const radiusB = 2 * Math.sqrt(Math.max(0, covariance[projection.b * 6 + projection.b]));
+          ctx.strokeStyle = colors.ellipse; ctx.lineWidth = ratio; ctx.globalAlpha = .72;
+          ctx.beginPath();
+          ctx.ellipse(px(latest.position[projection.a]), py(latest.position[projection.b]),
+            Math.abs(px(radiusA) - px(0)), Math.abs(py(radiusB) - py(0)), 0, 0, Math.PI * 2);
+          ctx.stroke(); ctx.globalAlpha = 1;
+        }
+        if (Array.isArray(latest.velocity)) {
+          const startX = px(latest.position[projection.a]); const startY = py(latest.position[projection.b]);
+          const endX = px(latest.position[projection.a] + latest.velocity[projection.a] * .25);
+          const endY = py(latest.position[projection.b] + latest.velocity[projection.b] * .25);
+          const angle = Math.atan2(endY - startY, endX - startX);
+          ctx.strokeStyle = colors.velocity; ctx.fillStyle = colors.velocity; ctx.lineWidth = 2 * ratio;
+          ctx.beginPath(); ctx.moveTo(startX, startY); ctx.lineTo(endX, endY); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(endX, endY);
+          ctx.lineTo(endX - 8 * ratio * Math.cos(angle - .45), endY - 8 * ratio * Math.sin(angle - .45));
+          ctx.lineTo(endX - 8 * ratio * Math.cos(angle + .45), endY - 8 * ratio * Math.sin(angle + .45));
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = latest.observed ? colors.observed : colors.predicted;
+        ctx.strokeStyle = '#f3f5f2'; ctx.lineWidth = 2 * ratio;
+        ctx.beginPath(); ctx.arc(px(latest.position[projection.a]), py(latest.position[projection.b]), 5 * ratio, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+
+    function uncertainty(latest) {
+      const target = element('uncertaintyBars'); target.replaceChildren();
+      const covariance = latest?.covariance;
+      if (!Array.isArray(covariance) || covariance.length !== 36) {
+        const empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = '无有效协方差'; target.appendChild(empty); return;
+      }
+      const rows = [
+        ['σ px', 0, 'm', false], ['σ py', 7, 'm', false], ['σ pz', 14, 'm', false],
+        ['σ vx', 21, 'm/s', true], ['σ vy', 28, 'm/s', true], ['σ vz', 35, 'm/s', true]
+      ].map(row => ({name: row[0], value: Math.sqrt(Math.max(0, covariance[row[1]])), unit: row[2], velocity: row[3]}));
+      const maximum = Math.max(...rows.map(row => row.value), 1e-9);
+      for (const row of rows) {
+        const container = document.createElement('div'); container.className = 'bar-row';
+        const name = document.createElement('span'); name.className = 'bar-name'; name.textContent = row.name;
+        const track = document.createElement('div'); track.className = 'track';
+        const bar = document.createElement('div'); bar.className = `bar${row.velocity ? ' velocity' : ''}`; bar.style.width = `${100 * row.value / maximum}%`; track.appendChild(bar);
+        const value = document.createElement('span'); value.className = 'bar-value'; value.textContent = `${fixed(row.value, 5)} ${row.unit}`;
+        container.append(name, track, value); target.appendChild(container);
+      }
+    }
+
+    function updateCamera(camera, latest) {
+      const validPosition = latest?.valid && Array.isArray(latest.position);
+      const orientation = latest?.orientation_valid && Array.isArray(latest.orientation)
+        ? latest.orientation : null;
+      const x = validPosition ? fixed(latest.position[0], 5) : '--';
+      const y = validPosition ? fixed(latest.position[1], 5) : '--';
+      const z = validPosition ? fixed(latest.position[2], 5) : '--';
+      const quaternion = orientation ? vector(orientation, 6) : '--';
+      setText('poseX', x); setText('poseY', y); setText('poseZ', z);
+      setText('overlayX', x); setText('overlayY', y); setText('overlayZ', z);
+      setText('poseQuaternion', quaternion);
+      setText('overlayQuaternion', `Q [wxyz] ${quaternion}`);
+
+      const imageLive = camera?.has_image && camera.age_ms != null && camera.age_ms < 1500;
+      element('cameraDot').classList.toggle('live', imageLive);
+      setText('cameraState', !camera?.has_image ? '等待图像' : imageLive ? '实时图像' : '图像已停滞');
+      setText('cameraAge', camera?.age_ms == null ? '--' : `${fixed(camera.age_ms, 0)} ms`);
+      setText('cameraFrames', camera?.received_images ?? 0);
+      setText('cameraError', camera?.last_error || '--');
+      if (!camera?.has_image) {
+        element('cameraEmpty').classList.remove('hidden');
+        element('cameraEmpty').textContent = camera?.last_error || '等待 observation 图像';
+        return;
+      }
+      if (camera.version === cameraVersion || camera.version === cameraRequestedVersion) return;
+      cameraRequestedVersion = camera.version;
+      const image = element('cameraImage');
+      image.onload = () => {
+        cameraVersion = camera.version;
+        cameraRequestedVersion = 0;
+        element('cameraEmpty').classList.add('hidden');
+      };
+      image.onerror = () => {
+        cameraRequestedVersion = 0;
+        element('cameraEmpty').classList.remove('hidden');
+        element('cameraEmpty').textContent = '图像加载失败';
+      };
+      image.src = `/api/camera.jpg?v=${camera.version}`;
+    }
+
+    function render(state) {
+      latestState = state;
+      const latest = state.latest;
+      setText('key', state.key);
+      const live = state.has_observation && !state.stale;
+      element('streamDot').classList.toggle('live', live);
+      setText('streamText', !state.has_observation ? '等待数据' : state.stale ? '数据已停滞' : '实时接收');
+      const validity = element('validity'); validity.className = 'metric-value';
+      if (!latest) { validity.textContent = '--'; }
+      else if (latest.valid) { validity.textContent = latest.observed ? 'OBSERVED' : 'PREDICTED'; validity.classList.add(latest.observed ? 'good' : 'warn'); }
+      else { validity.textContent = 'INVALID'; validity.classList.add('bad'); }
+      setText('sequence', latest?.sequence ?? '--');
+      setText('transportAge', state.transport_age_ms == null ? '--' : `${fixed(state.transport_age_ms, 0)} ms`);
+      setText('measurementAge', latest ? `${fixed(latest.measurement_age_ms, 1)} ms` : '--');
+
+      setText('receiveRate', `${fixed(state.receive_rate_hz, 1)} Hz`);
+
+      setText('position', vector(latest?.position));
+      setText('velocity', vector(latest?.velocity));
+      const speed = Array.isArray(latest?.velocity) ? Math.hypot(...latest.velocity) : NaN;
+      setText('speed', Number.isFinite(speed) ? `${fixed(speed, 4)} m/s` : '--');
+      setText('frameId', latest?.frame_id ?? '--'); setText('objectId', latest?.object_id ?? '--');
+      setText('mode', !latest ? '--' : latest.observed ? '测量更新' : latest.valid ? '滤波预测' : '无效');
+      setText('reprojection', latest ? `${fixed(latest.reprojection_error_px, 3)} px` : '--');
+      setText('orientationValid', latest ? (latest.orientation_valid ? '是' : '否') : '--');
+      setText('orientation', vector(latest?.orientation, 5));
+      setText('accepted', state.accepted_samples); setText('rejected', state.rejected_samples);
+      setText('historyCount', state.history.length); setText('lastError', state.last_error || '--');
+      updateCamera(state.camera, latest);
+      const raw = element('raw'); raw.textContent = latest ? JSON.stringify(latest, null, 2) : '等待 observation'; raw.classList.toggle('empty', !latest);
+      uncertainty(latest);
+      for (const projection of projections) drawProjection(projection, state);
+    }
+
+    async function poll() {
+      try {
+        const response = await fetch('/api/observation', {cache: 'no-store'});
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const state = await response.json();
+        if (!paused) render(state);
+      } catch (error) {
+        element('streamDot').classList.remove('live'); setText('streamText', '服务连接中断');
+      } finally {
+        setTimeout(poll, 100);
+      }
+    }
+
+    element('pauseButton').addEventListener('click', () => {
+      paused = !paused;
+      const button = element('pauseButton'); button.textContent = paused ? '▶' : 'Ⅱ';
+      button.title = paused ? '继续更新' : '暂停更新'; button.setAttribute('aria-label', button.title);
+    });
+    window.addEventListener('resize', () => { if (latestState) for (const projection of projections) drawProjection(projection, latestState); });
+    poll();
+  </script>
+</body>
+</html>

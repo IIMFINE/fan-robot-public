@@ -1,0 +1,120 @@
+# HAL 硬件映射。角度单位为 rad；编码器 tick 范围由 HAL 根据角度范围派生。
+backend = "mock" # 使用模拟设备，不连接实际串口。
+# 全局 mock 模拟全部轴和风扇；每轴同时显式设置 mock = true。
+# 角度基准由每个轴的 angle_reference 指定；标定工具写入独立文件。
+zero_calibration_path = "~/axes_zero.toml"
+
+[zenoh]
+input_key = "fan_robot/hal/command"
+state_key = "fan_robot/hal/state"
+config_path = "" # 可选的 Zenoh 原生 JSON5 配置路径。
+
+[control]
+rate_hz = 100 # 控制循环频率，Hz（周期 10 ms）。
+watchdog_ms = 80 # 有效命令超时阈值，ms。
+state_rate_hz = 10 # HAL 状态发布频率，Hz。
+feedback_rate_hz = 100 # 舵机反馈轮询调度频率，Hz。
+feedback_stale_ms = 300 # 反馈过期阈值，须大于六轴完整轮询耗时。
+feedback_fault_on_error = true # 运行中单轴反馈失败是否锁存 FAULT；启动探测失败始终拒绝启动。
+
+# mock 后端不打开串口；保留串口字段，舵机串口与 ESP32 串口必须不同。
+[sts3215]
+device = "/dev/ttyUSB0"
+baud = 1000000 # 波特率，须与舵机一致。
+speed = 800 # 舵机 SDK 速度参数，允许 1..3400。
+acceleration = 50 # 舵机 SDK 加速度参数，允许 1..254。
+io_timeout_ms = 5 # 单次串口 I/O 超时，ms。
+
+[esp32]
+device = "/dev/ttyUSB1"
+baud = 921600 # 须与 ESP32 固件 UART 配置一致。
+
+# 默认六轴顺序：fan0.y、fan0.x、fan1.y、fan1.x、fan2.y、fan2.x。
+# 位置换算：reference_tick + direction * (angle_rad - reference_angle_rad) * ticks_per_rad。
+# angle_reference = "min_angle"：min_tick 对应 min_angle_rad（Y 轴）。
+# angle_reference = "zero"：middle_tick 对应 0 rad（X 轴）。
+# 角度范围是唯一的主配置限位；标定文件的实测 tick 端点只会进一步收紧它。
+[[axes]]
+name = "fan0.y"
+motor_id = 1
+mock = true
+direction = 1 # 方向只能是 1 或 -1。
+ticks_per_rad = 651.8986469044033 # 4096 / (2π)，tick/rad。
+angle_reference = "min_angle"
+# min_angle reference uses the numeric minimum encoder endpoint; keep direction = 1.
+min_angle_rad = 0
+max_angle_rad = 1.4
+
+[[axes]]
+name = "fan0.x"
+motor_id = 2
+mock = true
+direction = 1
+ticks_per_rad = 651.8986469044033
+angle_reference = "zero"
+min_angle_rad = -0.45
+max_angle_rad = 0.45
+
+[[axes]]
+name = "fan1.y"
+motor_id = 3
+mock = true
+direction = 1
+ticks_per_rad = 651.8986469044033
+angle_reference = "min_angle"
+min_angle_rad = 0
+max_angle_rad = 1.4
+
+[[axes]]
+name = "fan1.x"
+motor_id = 4
+mock = true
+direction = 1
+ticks_per_rad = 651.8986469044033
+angle_reference = "zero"
+min_angle_rad = -0.45
+max_angle_rad = 0.45
+
+[[axes]]
+name = "fan2.y"
+motor_id = 5
+mock = true
+direction = 1
+ticks_per_rad = 651.8986469044033
+angle_reference = "min_angle"
+min_angle_rad = 0
+max_angle_rad = 1.4
+
+[[axes]]
+name = "fan2.x"
+motor_id = 6
+mock = true
+direction = 1
+ticks_per_rad = 651.8986469044033
+angle_reference = "zero"
+min_angle_rad = -0.45
+max_angle_rad = 0.45
+
+# 风扇通道为 0..2；曲线点为 [输入强度, 输出强度]，均在 [0, 1]。
+# 输入须严格递增、输出须单调不减，覆盖 [0, 1] 且将零映射到零。
+# Y/X 轴引用上面的 axes；App 使用这些逻辑轴和角度限位进行逆解。
+[[fans]]
+name = "fan0"
+y_axis_name = "fan0.y"
+x_axis_name = "fan0.x"
+channel = 0
+calibration = [[0, 0], [1, 1]]
+
+[[fans]]
+name = "fan1"
+y_axis_name = "fan1.y"
+x_axis_name = "fan1.x"
+channel = 1
+calibration = [[0, 0], [1, 1]]
+
+[[fans]]
+name = "fan2"
+y_axis_name = "fan2.y"
+x_axis_name = "fan2.x"
+channel = 2
+calibration = [[0, 0], [1, 1]]

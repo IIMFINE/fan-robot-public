@@ -1,0 +1,15 @@
+# Filtered object observation published by fan_robot_perception.
+uint32 schema_version
+uint64 sequence
+int64 source_time_ns
+string frame_id
+string object_id
+bool observed
+bool valid
+bool orientation_valid
+float64 measurement_age_ms
+float64 reprojection_error_px
+float64[3] position
+float64[3] velocity
+float64[4] orientation
+float64[36] covariance

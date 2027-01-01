@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>fan_robot_idl_interpreter</name>
+  <version>0.1.0</version>
+  <description>Rust parser with generated C and Python interfaces for fan_robot IDL.</description>
+  <maintainer email="chunbo.pan@astribot.com">Chunbo Pan</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <build_depend>ament_cmake_python</build_depend>
+  <build_depend>cargo</build_depend>
+  <build_depend>rustc</build_depend>
+  <exec_depend>python3</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

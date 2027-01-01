@@ -1,0 +1,8 @@
+[limits]
+throttle_min = 0.0
+throttle_neutral = 0.3
+throttle_max = 1.0
+
+[safety]
+lowpass_alpha = 0.35
+max_throttle_delta = 0.06

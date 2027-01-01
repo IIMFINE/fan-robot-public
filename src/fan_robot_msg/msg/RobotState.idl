@@ -1,0 +1,9 @@
+string stream_id
+int64 sequence
+int64 source_time_ns
+string requested_state
+string state
+string phase
+string transition_id
+string reason
+bool rl_enabled

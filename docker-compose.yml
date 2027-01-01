@@ -1,0 +1,40 @@
+name: fan-robot
+
+services:
+  dev:
+    build:
+      context: .
+      args:
+        INSTALL_CUDA_JAX: ${INSTALL_CUDA_JAX:-false}
+        ESP_IDF_VERSION: ${ESP_IDF_VERSION:-v5.5.4}
+        ESP_IDF_TARGETS: ${ESP_IDF_TARGETS:-esp32,esp32c3}
+    image: fan-robot-rl:latest
+    container_name: fan-robot-dev
+    command: ["tail", "-f", "/dev/null"]
+    stdin_open: true
+    tty: true
+    # D405 的 V4L2 初始化需要特权设备访问
+    privileged: true
+    # Linux 开发：让 Zenoh multicast scouting 与宿主/局域网互通。
+    network_mode: host
+    group_add:
+      - video
+    environment:
+      VIRTUAL_ENV: /opt/venv
+      PATH: /opt/venv/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    volumes:
+      - fan_robot_python_deps:/opt/venv
+      - .:/app
+      - /dev:/dev
+
+volumes:
+  fan_robot_python_deps:
+    external: true
+    name: fan_robot_python_deps

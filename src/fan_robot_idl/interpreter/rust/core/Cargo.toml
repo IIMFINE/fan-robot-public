@@ -1,0 +1,15 @@
+[package]
+name = "fan_robot_idl_core"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[lib]
+name = "fan_robot_idl_interpreter"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+rmpv = "1.3.0"
+
+[build-dependencies]
+cbindgen = "0.29.4"

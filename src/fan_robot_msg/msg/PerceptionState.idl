@@ -1,0 +1,9 @@
+string stream_id
+int64 sequence
+int64 source_time_ns
+string accepted_stream_id
+int64 accepted_sequence
+string transition_id
+bool detection_enabled
+bool camera_ready
+string fault

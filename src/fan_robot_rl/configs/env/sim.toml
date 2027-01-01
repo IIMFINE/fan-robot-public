@@ -1,0 +1,47 @@
+[env]
+dt = 0.02
+episode_length = 500
+# 工作空间收紧到三角形内切圆区域（边长 0.208 m → 内切圆半径 ≈ 0.06 m）。
+# 三股窄 jet 只在三角形上方相交，外面物理上没有支撑，所以目标必须在内部。
+workspace_xy_limit_m = 0.08
+workspace_z_min_m = 0.06
+workspace_z_max_m = 0.3
+max_speed_mps = 3.5
+max_invalid_frames = 6
+init_position_noise_m = 0.025
+init_velocity_noise_mps = 0.03
+target_position = [0.0, 0.0, 0.18]
+target_noise_m = 0.0
+target_random = true
+target_random_margin_m = 0.02
+observation_noise_position_m = 0.001
+observation_noise_velocity_mps = 0.004
+dropout_probability = 0.0
+
+[env.reward]
+w_p = 180.0
+w_v = 8.0
+w_u = 0.015
+w_delta_u = 0.08
+alive_bonus = 0.05
+terminal_penalty = 5.0
+
+[aero]
+mass_kg = 0.0027
+gravity = 9.81
+ball_diameter_m = 0.04
+ball_drag_coeff = 0.47
+air_density_kg_m3 = 1.2
+# 三个风扇构成等边三角形的内切圆半径（米）。0.06 m 对应外接圆半径 ≈ 0.12 m。
+fan_triangle_inradius_m = 0.06
+base_up_angle_rad = 0.82
+jet_width_m = 0.04
+jet_spread_factor = 0.6
+jet_decay_length_m = 0.5
+ball_air_speed_min_mps = 0.0
+ball_air_speed_max_mps = 20.0
+throttle_exponent = 1.0
+force_scale = 1.0
+velocity_damping = 0.0012
+workspace_center_z = 0.18
+enable_weak_centering = false

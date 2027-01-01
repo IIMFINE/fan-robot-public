@@ -1,0 +1,41 @@
+# include 相对本文件目录解析，按列表顺序合并，当前文件最后覆盖。
+include = [
+    "../env/sim.toml",
+    "../safety/default.toml",
+    "../randomization/placeholder.toml",
+]
+
+# 训练"飞到任意 target"：每个 episode 在整个工作空间内独立采样 target 与初始位置，
+# 同时把基于 ||p - target||^2 的 reward 权重调小，避免远距离起点造成 value loss 失控。
+[env]
+target_random = true
+target_random_margin_m = 0.04
+
+[env.reward]
+w_p = 40.0
+w_v = 4.0
+w_u = 0.015
+w_delta_u = 0.08
+alive_bonus = 0.05
+terminal_penalty = 5.0
+
+[run]
+dir = "runs/ppo"
+save_every = 50
+
+[ppo]
+total_updates = 20000
+num_envs = 128
+rollout_steps = 128
+update_epochs = 4
+minibatches = 8
+gamma = 0.99
+gae_lambda = 0.95
+clip_epsilon = 0.2
+entropy_coef = 0.0005
+value_coef = 0.5
+max_grad_norm = 0.5
+learning_rate = 0.0003
+hidden_sizes = [128, 128]
+seed = 0
+log_every = 50

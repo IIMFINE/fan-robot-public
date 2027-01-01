@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1118">
+  <title>Feetech Studio · STS3215</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark" aria-hidden="true"><span>FT</span></div>
+    <div class="brand-copy">
+      <div class="eyebrow">FEETECH CONTROL SUITE</div>
+      <h1>STS3215 Studio</h1>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="connection-pill" id="connectionPill"><span class="status-dot"></span><span id="connectionText">演示模式 · 在线</span></div>
+    <button class="icon-button" id="helpButton" type="button" aria-label="打开帮助" title="帮助">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 9a3 3 0 1 1 5.15 2.1c-.86.84-1.85 1.22-1.85 2.4M12.5 17.6h.01M12 3.2a8.8 8.8 0 1 0 0 17.6 8.8 8.8 0 0 0 0-17.6Z"/></svg>
+    </button>
+    <button class="icon-button" id="themeButton" type="button" aria-label="切换主题" title="切换主题">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.2A8.3 8.3 0 0 1 8.8 3.5 8.3 8.3 0 1 0 20.5 15.2Z"/></svg>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <section class="panel connection-panel">
+        <div class="panel-heading"><div><span class="section-kicker">01 · BUS</span><h2>通信设置</h2></div><span class="live-led" id="busLed"></span></div>
+        <form id="connectForm" class="form-stack">
+          <label>串口设备<input id="portInput" name="port" value="/dev/ttyUSB0" autocomplete="off"></label>
+          <div class="field-row">
+            <label>波特率<select id="baudInput" name="baud"><option value="115200">115200</option><option value="1000000">1000000</option><option value="500000">500000</option><option value="57600">57600</option><option value="38400">38400</option></select></label>
+            <label>校验位<select id="parityInput" name="parity"><option>NONE</option><option>ODD</option><option>EVEN</option></select></label>
+          </div>
+          <label>超时 <span class="unit-hint">毫秒</span><input id="timeoutInput" name="timeout_ms" type="number" min="20" max="1000" value="50"></label>
+          <label class="toggle-row"><span><span class="toggle-title">演示模式</span><small>无串口也可试用全部界面</small></span><input id="demoInput" type="checkbox" checked><i class="toggle"></i></label>
+          <div class="button-row"><button class="button button-primary" type="submit"><span class="button-icon">↗</span>打开</button><button class="button button-quiet" id="disconnectButton" type="button">关闭</button></div>
+        </form>
+      </section>
+
+      <section class="panel scan-panel">
+        <div class="panel-heading"><div><span class="section-kicker">02 · DISCOVERY</span><h2>舵机搜索</h2></div><span class="mono-badge" id="servoCount">01</span></div>
+        <div class="field-row scan-range"><label>起始 ID<input id="scanStart" type="number" min="1" max="253" value="1"></label><label>结束 ID<input id="scanEnd" type="number" min="1" max="253" value="20"></label></div>
+        <button class="button button-secondary full-width" id="scanButton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35m2.1-5.4a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"/></svg>搜索设备</button>
+        <div class="servo-table-wrap"><table class="servo-table"><thead><tr><th>ID</th><th>型号</th><th>状态</th></tr></thead><tbody id="servoTableBody"></tbody></table><div class="empty-state" id="servoEmpty">打开串口后搜索设备</div></div>
+      </section>
+
+      <section class="panel safety-panel">
+        <div class="panel-heading"><div><span class="section-kicker">SAFETY</span><h2>安全提示</h2></div><svg class="warning-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 17H3L12 3Zm0 5.5v5m0 3.1h.01"/></svg></div>
+        <p>首次连接请先关闭扭矩。请确认舵机机械限位、供电和波特率后再执行位置写入。</p>
+      </section>
+    </aside>
+
+    <main class="main-content">
+      <nav class="mode-tabs" aria-label="功能模式">
+        <button class="mode-tab active" data-tab="debug" type="button"><span class="tab-number">01</span>调试</button>
+        <button class="mode-tab" data-tab="program" type="button"><span class="tab-number">02</span>编程</button>
+        <button class="mode-tab" data-tab="upgrade" type="button"><span class="tab-number">03</span>升级</button>
+        <button class="mode-tab" data-tab="pwm" type="button"><span class="tab-number">04</span>PWM</button>
+        <div class="tab-rule"></div><span class="selected-servo">SELECTED <strong id="selectedServoLabel">ID 1</strong></span>
+      </nav>
+
+      <section class="tab-content active" id="debugTab">
+        <div class="page-intro"><div><span class="section-kicker">REAL-TIME DIAGNOSTICS</span><h2>实时反馈</h2><p>监控位置、速度、负载和电气状态。所有读数来自当前选中的 STS3215。</p></div><div class="intro-actions"><button class="button button-quiet" id="pauseButton" type="button">暂停采样</button><button class="button button-secondary" id="clearChartButton" type="button">清除曲线</button></div></div>
+        <section class="panel chart-panel">
+          <div class="chart-toolbar"><div class="chart-title"><span class="chart-live-dot"></span><span>FEEDBACK STREAM</span><small id="sampleRate">100 Hz target</small></div><div class="chart-options" id="chartOptions"><label><input type="checkbox" data-series="position" checked><i class="legend-swatch position"></i>位置</label><label><input type="checkbox" data-series="speed" checked><i class="legend-swatch speed"></i>速度</label><label><input type="checkbox" data-series="load"><i class="legend-swatch load"></i>负载</label><label><input type="checkbox" data-series="current"><i class="legend-swatch current"></i>电流</label><label><input type="checkbox" data-series="temperature"><i class="legend-swatch temperature"></i>温度</label><label><input type="checkbox" data-series="voltage"><i class="legend-swatch voltage"></i>电压</label></div></div>
+          <div class="chart-wrap"><canvas id="telemetryChart" aria-label="舵机反馈曲线"></canvas><div class="chart-empty" id="chartEmpty"><span class="pulse-ring"></span>等待反馈数据</div><div class="chart-axis-label y-label">normalized</div><div class="chart-axis-label x-label">last 60 seconds</div></div>
+        </section>
+
+        <div class="control-grid">
+          <section class="panel control-panel">
+            <div class="panel-heading"><div><span class="section-kicker">COMMAND</span><h2>舵机操作</h2></div><span class="command-state" id="commandState">READY</span></div>
+            <div class="segmented" role="group" aria-label="执行模式"><button class="segment active" data-command-mode="normal" type="button">普通写入</button><button class="segment" data-command-mode="sync" type="button">同步写入</button><button class="segment" data-command-mode="async" type="button">异步写入</button></div>
+            <div class="form-grid command-fields"><label>加速度<input id="accelerationInput" type="number" min="0" max="254" value="50"><span>×100 step/s²</span></label><label>目标位置<input id="targetInput" type="number" min="0" max="4095" value="2048"><span>step</span></label><label>速度<input id="speedInput" type="number" min="0" max="3400" value="1000"><span>step/s</span></label><label>时间<input id="timeInput" type="number" min="0" max="65535" value="0"><span>ms</span></label></div>
+            <div class="control-actions"><label class="check-row"><input id="torqueOutput" type="checkbox"><span class="fake-check"></span>扭矩输出</label><button class="button button-primary" id="executeButton" type="button">执行目标 <span>↗</span></button><button class="button button-quiet" id="setButton" type="button">设置当前值</button></div>
+          </section>
+          <section class="panel feedback-panel">
+            <div class="panel-heading"><div><span class="section-kicker">TELEMETRY</span><h2>舵机反馈</h2></div><span class="feedback-id" id="feedbackId">ID 1</span></div>
+            <div class="feedback-grid"><div class="feedback-cell"><span>电压</span><strong id="voltageValue">--</strong><small>V</small></div><div class="feedback-cell"><span>扭矩</span><strong id="loadValue">--</strong><small>%</small></div><div class="feedback-cell"><span>速度</span><strong id="speedValue">--</strong><small>step/s</small></div><div class="feedback-cell"><span>温度</span><strong id="temperatureValue">--</strong><small>℃</small></div><div class="feedback-cell"><span>位置</span><strong id="positionValue">--</strong><small>step</small></div><div class="feedback-cell"><span>目标</span><strong id="targetValue">--</strong><small>step</small></div></div>
+            <div class="feedback-footer"><span>状态</span><strong id="statusValue">等待反馈</strong><span class="status-dot inline" id="feedbackDot"></span></div>
+          </section>
+        </div>
+
+        <div class="bottom-grid">
+          <section class="panel auto-panel"><div class="panel-heading"><div><span class="section-kicker">SEQUENCE</span><h2>自动测试</h2></div><span class="mono-badge" id="autoState">IDLE</span></div><div class="form-grid auto-fields"><label>起始<input id="autoStart" type="number" value="0" min="0" max="4095"></label><label>结束<input id="autoEnd" type="number" value="4095" min="0" max="4095"></label><label>步数<input id="autoStep" type="number" value="256" min="1" max="4095"></label><label>步进延时<input id="autoDelay" type="number" value="250" min="20" max="10000"><span>ms</span></label></div><div class="control-actions"><button class="button button-secondary" id="autoRunButton" type="button">开始扫描</button><button class="button button-quiet" id="autoStopButton" type="button">停止</button></div></section>
+          <section class="panel analysis-panel"><div class="panel-heading"><div><span class="section-kicker">EXPORT</span><h2>数据分析</h2></div><button class="button-link" id="exportButton" type="button">导出 CSV ↗</button></div><div class="analysis-stats"><div><span>采集时间</span><strong id="analysisTime">60 s</strong></div><div><span>记录行数</span><strong id="analysisRows">0</strong></div><div><span>采样状态</span><strong class="good-text" id="analysisStatus">LIVE</strong></div></div><div class="control-actions"><button class="button button-quiet" id="clearLogsButton" type="button">清空日志</button></div></section>
+        </div>
+      </section>
+
+      <section class="tab-content" id="programTab">
+        <div class="page-intro"><div><span class="section-kicker">REGISTER WORKBENCH</span><h2>寄存器编程</h2><p>直接读写 STS3215 控制表。EEPROM 参数写入前请确认扭矩已关闭。</p></div></div>
+        <section class="panel register-panel"><div class="register-toolbar"><label>舵机 ID<select id="registerId"></select></label><label>地址<input id="registerAddress" type="number" min="0" max="255" value="40"></label><label>长度<input id="registerLength" type="number" min="1" max="64" value="1"></label><button class="button button-secondary" id="registerReadButton" type="button">读取</button><label class="register-write">写入值<input id="registerValue" placeholder="例如 1"></label><button class="button button-primary" id="registerWriteButton" type="button">写入</button></div><div class="register-table-wrap"><table class="register-table"><thead><tr><th>地址</th><th>名称</th><th>长度</th><th>访问</th><th>单位</th><th>操作</th></tr></thead><tbody id="registerTableBody"></tbody></table></div><div class="register-result" id="registerResult">读取结果会显示在这里</div></section>
+      </section>
+
+      <section class="tab-content" id="upgradeTab">
+        <div class="page-intro"><div><span class="section-kicker">FIRMWARE SERVICE</span><h2>固件升级</h2><p>保留标准升级入口，避免在运行中误触发。升级协议根据飞特官方固件包适配。</p></div></div>
+        <section class="panel upgrade-card"><div class="upgrade-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0-11 4 4m-4-4L8 7M5 14v4h14v-4M8 21h8"/></svg></div><div><h3>选择 STS3215 固件包</h3><p>当前浏览器工具支持固件包预检和升级流程占位。执行前会检查设备连接、ID 和文件完整性。</p><label class="file-picker"><input type="file" id="firmwareFile" accept=".bin,.hex,.fd"><span>选择固件文件</span><small id="firmwareName">未选择文件</small></label></div><button class="button button-primary" id="upgradeButton" type="button">开始预检</button></section>
+      </section>
+
+      <section class="tab-content" id="pwmTab">
+        <div class="page-intro"><div><span class="section-kicker">OPEN-LOOP OUTPUT</span><h2>PWM 控制</h2><p>STS3215 开环 PWM 输出。请先确认机械负载已脱离危险区域。</p></div></div>
+        <section class="panel pwm-card"><div class="pwm-gauge"><div class="gauge-track"><div class="gauge-fill" id="pwmGaugeFill"></div><span class="gauge-center">0</span></div><div class="gauge-labels"><span>-1000</span><span>0</span><span>+1000</span></div></div><div class="pwm-form"><label>PWM 输出<input id="pwmInput" type="range" min="-1000" max="1000" value="0"><output id="pwmValue">0</output></label><div class="button-row"><button class="button button-primary" id="pwmSendButton" type="button">发送 PWM</button><button class="button button-quiet" id="pwmStopButton" type="button">归零</button></div></div></section>
+      </section>
+
+      <section class="panel event-panel"><div class="event-heading"><span class="section-kicker">EVENT LOG</span><span id="eventCount">0 events</span></div><div class="event-list" id="eventList"><div class="empty-state">暂无事件</div></div></section>
+      <footer class="footer"><span>FEETECH STS3215 · protocol 0x83</span><span>browser tool / local control</span></footer>
+    </main>
+  </div>
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

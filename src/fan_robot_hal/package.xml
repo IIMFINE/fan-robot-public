@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>fan_robot_hal</name>
+  <version>0.1.0</version>
+  <description>Named actuator hardware abstraction with Feetech and ESP32 backends.</description>
+  <maintainer email="chunbo.pan@astribot.com">Chunbo Pan</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>ament_index_cpp</depend>
+  <depend>fan_robot_idl_interpreter</depend>
+  <depend>fan_robot_msg</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

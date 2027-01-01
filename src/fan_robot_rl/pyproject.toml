@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fan-robot-rl"
+version = "0.1.0"
+description = "JAX PPO training stack for the three-fan ping-pong ball levitation robot."
+requires-python = ">=3.10"
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE"]
+dependencies = [
+  "jax>=0.4.26",
+  "optax>=0.2.3",
+  "numpy>=1.26",
+  "tomli>=2.0; python_version < '3.11'",
+  "matplotlib>=3.8",
+  "pillow>=10",
+  "tornado>=6.4",
+  "eclipse-zenoh>=1.8,<2",
+  "ament-index-python @ https://github.com/ament/ament_index/archive/f019d6c40991799a13b18c9c3dcc583e3fde0381.tar.gz#subdirectory=ament_index_python",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.4",
+]
+cuda12 = [
+  "jax[cuda12]>=0.4.26",
+]
+
+[project.scripts]
+fan-robot-train = "fan_robot_rl_train.cli.train_ppo:main"
+fan-robot-eval = "fan_robot_rl_eval.cli.eval_policy:main"
+fan-robot-eval-sim = "fan_robot_rl_eval.cli.eval_sim:main"
+fan-robot-replay = "fan_robot_rl_eval.cli.replay_rollout:main"
+fan-robot-export = "fan_robot_rl_train.cli.export_policy:main"
+
+[project.urls]
+License = "https://polyformproject.org/licenses/noncommercial/1.0.0"
+Repository = "https://github.com/IIMFINE/fan-robot"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["fan_robot_rl_train", "fan_robot_rl_train.*", "fan_robot_rl_eval", "fan_robot_rl_eval.*"]
+
+[tool.setuptools.package-data]
+"fan_robot_rl_eval.visualization.templates" = ["*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["../../tests"]
+pythonpath = ["."]
